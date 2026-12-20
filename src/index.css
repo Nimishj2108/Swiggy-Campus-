@@ -1,0 +1,255 @@
+@import "tailwindcss";
+
+@theme {
+  --color-swiggy-orange: #FC8019;
+  --color-swiggy-deep: #FF5200;
+  --color-swiggy-soft: #FFF2E7;
+  --color-swiggy-text: #161616;
+  --color-swiggy-secondary: #686B78;
+  --color-swiggy-muted: #93959F;
+  --color-swiggy-bg: #F2F2F5;
+  --color-swiggy-divider: #E9E9EB;
+  --color-swiggy-green: #1BA672;
+  --color-swiggy-blue: #3868D9;
+  --font-display: "Plus Jakarta Sans", "Manrope", system-ui, sans-serif;
+  --font-body: "Manrope", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-body);
+    color: #161616;
+    background-color: #F2F2F5;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom scrollbar hiding for horizontal carousels and phone viewport */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Phone viewport custom subtle scrollbar on desktop */
+.phone-scroll::-webkit-scrollbar {
+  width: 3px;
+}
+.phone-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.phone-scroll::-webkit-scrollbar-thumb {
+  background: rgba(22, 22, 22, 0.14);
+  border-radius: 999px;
+}
+
+/* Swiggy Buddy & Product Animations */
+@keyframes buddy-breathe {
+  0%, 100% { transform: translateY(0) scaleY(1) scaleX(1); }
+  50% { transform: translateY(-2.5px) scaleY(1.02) scaleX(0.985); }
+}
+
+@keyframes buddy-wave {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-28deg); }
+  75% { transform: rotate(18deg); }
+}
+
+@keyframes buddy-hop {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  15% { transform: translateY(2px) scaleY(0.92) scaleX(1.06); }
+  45% { transform: translateY(-16px) scaleY(1.06) scaleX(0.96); }
+  75% { transform: translateY(0) scaleY(0.94) scaleX(1.05); }
+}
+
+@keyframes buddy-peek {
+  0%, 10% { transform: translateY(26px) scale(0.85); opacity: 0; }
+  35% { transform: translateY(-2px) scale(1.04); opacity: 1; }
+  55%, 100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes steam-rise {
+  0% { transform: translateY(0) translateX(0) scale(0.7); opacity: 0; }
+  25% { opacity: 0.65; }
+  65% { transform: translateY(-18px) translateX(4px) scale(1.1); opacity: 0.4; }
+  100% { transform: translateY(-34px) translateX(-3px) scale(1.4); opacity: 0; }
+}
+
+@keyframes float-gentle {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-5px) rotate(3deg); }
+}
+
+@keyframes scan-line {
+  0% { transform: translateY(0%); opacity: 0.9; }
+  50% { transform: translateY(200px); opacity: 1; }
+  100% { transform: translateY(0%); opacity: 0.9; }
+}
+
+@keyframes route-dash {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.8); opacity: 0.7; }
+  100% { transform: scale(1.85); opacity: 0; }
+}
+
+@keyframes confetti-fall {
+  0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(260px) rotate(520deg); opacity: 0; }
+}
+
+@keyframes coin-drop {
+  0% { transform: translateY(-48px) rotate(-18deg); opacity: 0; }
+  35% { opacity: 1; }
+  75% { transform: translateY(8px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(16px) scale(0.8); opacity: 0; }
+}
+
+@keyframes slide-up-sheet {
+  from { transform: translateY(100%); opacity: 0.7; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes screen-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes ticket-enter {
+  from { opacity: 0; transform: translateY(18px) rotate(-3deg) scale(0.92); }
+  to { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); }
+}
+
+@keyframes ticket-tear {
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  40% { transform: translateY(-8px) scale(1.03) rotate(-1.5deg); opacity: 1; }
+  100% { transform: translateY(-60px) scale(0.9) rotate(-8deg); opacity: 0; }
+}
+
+@keyframes ingredient-drop {
+  0% { transform: translateY(-42px) scale(0.65) rotate(-12deg); opacity: 0; }
+  65% { transform: translateY(3px) scale(1.05) rotate(2deg); opacity: 1; }
+  100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes wave-bar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+.animate-buddy-breathe { animation: buddy-breathe 3.2s ease-in-out infinite; }
+.animate-buddy-wave { animation: buddy-wave 0.9s ease-in-out infinite; transform-origin: 70% 80%; }
+.animate-buddy-hop { animation: buddy-hop 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.animate-buddy-peek { animation: buddy-peek 1.1s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-steam { animation: steam-rise 2.4s ease-out infinite; }
+.animate-float { animation: float-gentle 3.5s ease-in-out infinite; }
+.animate-scan-line { animation: scan-line 2.2s ease-in-out infinite; }
+.animate-route-dash { animation: route-dash 1.2s linear infinite; }
+.animate-pulse-ring { animation: pulse-ring 1.8s ease-out infinite; }
+.animate-confetti { animation: confetti-fall 1.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
+.animate-coin-drop { animation: coin-drop 1.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.animate-sheet-up { animation: slide-up-sheet 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-screen-in { animation: screen-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-ticket-enter { animation: ticket-enter 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-ticket-tear { animation: ticket-tear 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.animate-ingredient-drop { animation: ingredient-drop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-wave-bar { animation: wave-bar 0.75s ease-in-out infinite; transform-origin: center; }
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .animate-buddy-breathe,
+  .animate-buddy-wave,
+  .animate-buddy-hop,
+  .animate-buddy-peek,
+  .animate-steam,
+  .animate-float,
+  .animate-scan-line,
+  .animate-route-dash,
+  .animate-pulse-ring,
+  .animate-confetti,
+  .animate-coin-drop,
+  .animate-sheet-up,
+  .animate-screen-in,
+  .animate-ticket-enter,
+  .animate-ticket-tear,
+  .animate-ingredient-drop,
+  .animate-wave-bar {
+    animation: none !important;
+  }
+}
+
+/* Swiggy-native skeleton loader */
+.skeleton {
+  background: linear-gradient(90deg, #F2F2F5 25%, #E7E7EC 50%, #F2F2F5 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+@keyframes namaste-shimmer {
+  0%, 100% { filter: drop-shadow(0 10px 28px rgba(0, 0, 0, 0.22)) brightness(1); transform: scale(1); }
+  50% { filter: drop-shadow(0 14px 44px rgba(255, 255, 255, 0.55)) brightness(1.06); transform: scale(1.02); }
+}
+
+@keyframes film-flicker {
+  0%, 100% { opacity: 0.96; }
+  48% { opacity: 0.92; }
+  50% { opacity: 0.98; }
+  52% { opacity: 0.91; }
+}
+
+@keyframes film-bar-move {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+
+@keyframes film-dot-glow {
+  0%, 100% { transform: scale(1); opacity: 0.7; }
+  50% { transform: scale(1.35); opacity: 1; }
+}
+
+@keyframes dash-flow {
+  from { stroke-dashoffset: 36; }
+  to { stroke-dashoffset: 0; }
+}
+
+.animate-namaste-shimmer { animation: namaste-shimmer 1.8s ease-in-out infinite; }
+.animate-film-flicker { animation: film-flicker 3.6s ease-in-out infinite; }
+.animate-film-bar { animation: film-bar-move 2.8s linear infinite; }
+.animate-film-dot { animation: film-dot-glow 1.6s ease-in-out infinite; }
+.animate-dash-flow { animation: dash-flow 1.4s linear infinite; }
+
+.cinema-dot-matrix {
+  background-color: #111318;
+  background-image: radial-gradient(rgba(252, 128, 25, 0.22) 1.15px, transparent 1.15px);
+  background-size: 12px 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-namaste-shimmer,
+  .animate-film-flicker,
+  .animate-film-bar,
+  .animate-film-dot,
+  .animate-dash-flow {
+    animation: none !important;
+  }
+}
+

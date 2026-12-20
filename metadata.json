@@ -1,0 +1,6 @@
+{
+  "name": "Swiggy Campus+",
+  "description": "When the mess doesn't work, Campus+ does. Interactive student meal-gap prototype for Delhi Technological University with Mess Match, Brunch Break, Mess Escape, Campus Bento, Campus Drops, Beyond the Gate, Swiggy Buddy, and Operations Intelligence Centre.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
