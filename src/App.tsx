@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
+  BookOpen,
   Coffee,
+  Headphones,
   Home,
   Maximize2,
   MessageSquareHeart,
@@ -9,7 +11,6 @@ import {
   Play,
   RotateCcw,
   Smartphone,
-  Sparkles,
   Square,
   User,
   Users,
@@ -21,6 +22,8 @@ import {
   AppState,
   BuddyMood,
   DayKey,
+  LastCallBox,
+  LastCallReservation,
   MealSlot,
   MenuCatalogItem,
   OrderRecord,
@@ -50,6 +53,21 @@ import { OperationsCentre } from './components/OperationsCentre';
 import { NamasteSplash } from './components/NamasteSplash';
 import { FeatureFilmScreen, FeatureListPanel, IntroducedFeature } from './components/FeatureShowcasePanel';
 import { CommunityScreen } from './components/CommunityScreen';
+import { StoryInviteModal } from './components/StoryInviteModal';
+import { CampusAiScreen } from './components/CampusAiScreen';
+import { NudgeLabScreen } from './components/NudgeLabScreen';
+import { GrowthStoryScreen } from './components/GrowthStoryScreen';
+import { GrowthStoryPage } from './components/GrowthStoryPage';
+import { LastCallBentoScreen } from './components/LastCallBentoScreen';
+import { SwiggyLandingPage } from './components/SwiggyLandingPage';
+import { InstamartScreen } from './components/InstamartScreen';
+import { ScenesScreen } from './components/ScenesScreen';
+import { PromiseMissedSheet, PromiseRewardType } from './components/PromiseMissedSheet';
+import { storyAudio } from './story/storyAudio';
+
+const StoryMode = React.lazy(() =>
+  import('./story/StoryMode').then((m) => ({ default: m.StoryMode }))
+);
 
 const STORAGE_KEY = 'swiggy_campus_plus_state_v1';
 
@@ -76,23 +94,71 @@ export default function App() {
   const [state, setState] = useState<AppState>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved) as AppState;
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<AppState>;
+        return { ...createInitialState(parsed.personaId || 'hosteller'), ...parsed };
+      }
     } catch {
       // Ignore corrupted localStorage
     }
     return createInitialState('hosteller');
   });
 
-  const [mode, setMode] = useState<AppMode>('student');
+  const [mode, setMode] = useState<AppMode>('landing');
   const [screen, setScreen] = useState<ScreenId>('swiggy-home');
-  const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState(() =>
+    typeof window !== 'undefined' ? window.location.hash !== '#/story' : true
+  );
+  const [showStoryInvite, setShowStoryInvite] = useState(false);
+  const [hasSeenStoryInvite, setHasSeenStoryInvite] = useState(false);
+  const [storyAutoStart, setStoryAutoStart] = useState(false);
+  const [storyModeOpen, setStoryModeOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.location.hash === '#/story' : false
+  );
   const [onboardingInitialStep, setOnboardingInitialStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
   const [showLaukiOnOpen, setShowLaukiOnOpen] = useState(false);
   const [askBuddyOpen, setAskBuddyOpen] = useState(false);
+  const [promiseMissedOpen, setPromiseMissedOpen] = useState(false);
+  const [openPartyMode, setOpenPartyMode] = useState(false);
+  const [lateOrderTitle, setLateOrderTitle] = useState('Dakshina Tiffin Co. · South Indian Breakfast Box');
   const [subtitle, setSubtitle] = useState<{ text: string; mood?: BuddyMood } | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [demoSceneIdx, setDemoSceneIdx] = useState<number>(-1);
   const demoTimerRef = useRef<number | null>(null);
+
+  // Sync Story Mode with #/story hash route
+  useEffect(() => {
+    const onHash = () => setStoryModeOpen(window.location.hash === '#/story');
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const openStoryMode = (autoStart = false) => {
+    stopGuidedDemo();
+    audioEngine.stopSpeech();
+    setShowSplash(false);
+    setShowStoryInvite(false);
+    setHasSeenStoryInvite(true);
+    setStoryAutoStart(autoStart);
+    if (autoStart) {
+      storyAudio.unlock();
+    }
+    setStoryModeOpen(true);
+    if (typeof window !== 'undefined' && window.location.hash !== '#/story') {
+      window.history.pushState(null, '', '#/story');
+    }
+  };
+
+  const closeStoryMode = () => {
+    setStoryModeOpen(false);
+    setStoryAutoStart(false);
+    setShowStoryInvite(false);
+    setMode('student');
+    setScreen('swiggy-home');
+    if (typeof window !== 'undefined' && window.location.hash === '#/story') {
+      window.history.pushState(null, '', window.location.pathname + window.location.search);
+    }
+  };
 
   const persona = PERSONAS[state.personaId];
 
@@ -378,27 +444,169 @@ export default function App() {
     ? state.orders.find((o) => o.id === state.activeOrderId) || state.orders[0]
     : state.orders[0] || null;
 
+  const handleClaimPromiseReward = (reward: PromiseRewardType) => {
+    setState((p) => {
+      if (reward === 'points') {
+        return { ...p, campusPoints: (p.campusPoints ?? 0) + 50 };
+      }
+      if (reward === 'skip_fee') {
+        return { ...p, freeDeliveryUntil: 'Tomorrow, 11:59 PM' };
+      }
+      return {
+        ...p,
+        streakDays: (p.streakDays ?? 0) + 1,
+        campusPoints: (p.campusPoints ?? 0) + 25,
+      };
+    });
+  };
+
+  const openSimulateLate = (orderTitle?: string) => {
+    if (orderTitle) setLateOrderTitle(orderTitle);
+    setPromiseMissedOpen(true);
+  };
+
+  const handleReserveLastCallBox = (
+    box: LastCallBox,
+    deliveryMode: 'pickup' | 'squad_delivery'
+  ): LastCallReservation => {
+    const isFirst = !state.hasFirstLastCallBonus;
+    const code = `LC-${Math.floor(100 + Math.random() * 899)}`;
+    const reservation: LastCallReservation = {
+      id: `lcr_${Date.now()}`,
+      boxId: box.id,
+      restaurantName: box.restaurantName,
+      itemName: box.itemName,
+      paidRupees: box.lastCallPriceRupees,
+      savedRupees: Math.max(0, box.regularPriceRupees - box.lastCallPriceRupees),
+      mode: deliveryMode,
+      pickupCode: code,
+      eatBy: box.eatBy,
+      status: 'confirmed',
+      createdAt: new Date().toISOString(),
+    };
+    setState((p) => {
+      const awardFirst = !p.hasFirstLastCallBonus;
+      return {
+        ...p,
+        lastCallBoxes: (p.lastCallBoxes ?? []).map((b) =>
+          b.id === box.id ? { ...b, boxesLeft: Math.max(0, b.boxesLeft - 1) } : b
+        ),
+        mealsSavedCount: (p.mealsSavedCount ?? 0) + 1,
+        campusPoints: (p.campusPoints ?? 0) + (awardFirst ? 30 : 0),
+        hasFirstLastCallBonus: true,
+        lastCallReservations: [reservation, ...(p.lastCallReservations ?? [])],
+      };
+    });
+    if (isFirst) {
+      audioEngine.play('celebrate');
+    }
+    return reservation;
+  };
+
+  const handleRefundLastCallReservation = (resId: string) => {
+    setState((p) => {
+      const target = (p.lastCallReservations ?? []).find((r) => r.id === resId);
+      if (!target || target.status === 'refunded') return p;
+      return {
+        ...p,
+        lastCallReservations: (p.lastCallReservations ?? []).map((r) =>
+          r.id === resId ? { ...r, status: 'refunded' } : r
+        ),
+        lastCallBoxes: (p.lastCallBoxes ?? []).map((b) =>
+          b.id === target.boxId ? { ...b, boxesLeft: b.boxesLeft + 1 } : b
+        ),
+        mealsSavedCount: Math.max(0, (p.mealsSavedCount ?? 0) - 1),
+      };
+    });
+  };
+
+  const handleAddRestaurantBox = (box: LastCallBox) => {
+    setState((p) => ({
+      ...p,
+      lastCallBoxes: [box, ...(p.lastCallBoxes ?? [])],
+    }));
+  };
+
   const showCampusNav =
     mode === 'student' &&
-    ['campus-home', 'community', 'mess-menu', 'mess-escape', 'brunch-break', 'campus-drops', 'beyond-gate', 'savings', 'profile'].includes(screen);
+    ['campus-home', 'community', 'mess-menu', 'mess-escape', 'brunch-break', 'campus-drops', 'beyond-gate', 'savings', 'profile', 'nudge-lab', 'growth-story', 'last-call'].includes(screen);
+
+  const launchPartyMode = () => {
+    setMode('student');
+    setOpenPartyMode(true);
+    navigate('beyond-gate');
+  };
+
+  const awardCampusPoints = (pts: number) => {
+    setState((p) => ({ ...p, campusPoints: (p.campusPoints ?? 0) + pts }));
+  };
 
   return (
     <div className="min-h-screen bg-[#ECEEF2] flex flex-col">
-      {showSplash && <NamasteSplash onFinish={() => setShowSplash(false)} />}
+      {showSplash && !storyModeOpen && (
+        <NamasteSplash
+          onFinish={() => {
+            setShowSplash(false);
+            setMode('landing');
+          }}
+        />
+      )}
 
-      {/* Discreet Presenter Control Bar (outside the mobile customer app) */}
-      <header className="hidden sm:flex items-center justify-between gap-4 px-5 h-[56px] bg-white border-b border-[#E9E9EB] shrink-0 z-40">
-        <div className="flex items-center gap-3">
-          <span className="font-display font-extrabold text-[15px] text-[#FC8019] whitespace-nowrap">
-            Swiggy Campus+
+      {showStoryInvite && !showSplash && !storyModeOpen && (
+        <StoryInviteModal
+          onStartStory={() => openStoryMode(true)}
+          onDismiss={() => {
+            setShowStoryInvite(false);
+            setMode('student');
+            setScreen('swiggy-home');
+          }}
+        />
+      )}
+
+      {storyModeOpen && (
+        <React.Suspense
+          fallback={
+            <div className="fixed inset-0 z-50 bg-[#0B0C0F] text-white flex items-center justify-center font-display text-[15px]">
+              Loading Story Mode…
+            </div>
+          }
+        >
+          <StoryMode
+            baseState={state}
+            autoStart={storyAutoStart}
+            onExit={closeStoryMode}
+            onComplete={closeStoryMode}
+            onOpenOpsCentre={() => {
+              closeStoryMode();
+              setMode('ops');
+            }}
+            onTryPartyMode={() => {
+              closeStoryMode();
+              launchPartyMode();
+            }}
+          />
+        </React.Suspense>
+      )}
+
+      {/* Discreet Presenter Control Bar (outside the mobile customer app; hidden on full-bleed landing page) */}
+      {mode !== 'landing' && (
+      <header className="hidden sm:flex items-center justify-between gap-4 px-5 h-[56px] bg-white border-b border-[var(--border)] shrink-0 z-40">
+        <div className="flex items-center gap-2.5">
+          <span className="w-7 h-7 rounded-lg bg-[#ff5200] flex items-center justify-center shrink-0 shadow-xs" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="w-4 h-4 fill-white">
+              <path d="M12 2C7.8 2 4.5 5.3 4.5 9.4c0 5.3 6.6 11.7 6.9 12 .3.3.9.3 1.2 0 .3-.3 6.9-6.7 6.9-12C19.5 5.3 16.2 2 12 2zm0 9.6c-1.4 0-2.5-1.1-2.5-2.5s1.1-2.5 2.5-2.5 2.5 1.1 2.5 2.5-1.1 2.5-2.5 2.5z" />
+            </svg>
           </span>
-          <span className="text-[11px] text-[#93959F] whitespace-nowrap">
-            DTU Prototype · Food for Thought 2.0
+          <span className="font-display font-extrabold text-[15px] text-[#ff5200] whitespace-nowrap tracking-tight">
+            Swiggy Food for Thought 2.0
+          </span>
+          <span className="text-[11px] text-[#686b78] whitespace-nowrap hidden xl:inline">
+            Campus+ · DTU Prototype
           </span>
         </div>
 
-        {/* 3 Modes */}
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-[#F2F2F5]">
+        {/* Modes */}
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-[#f0f0f5]">
           <button
             type="button"
             onClick={() => {
@@ -413,13 +621,23 @@ export default function App() {
           </button>
           <button
             type="button"
-            onClick={demoSceneIdx >= 0 ? stopGuidedDemo : startGuidedDemo}
+            onClick={() => {
+              stopGuidedDemo();
+              setMode('growth');
+            }}
             className={`px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 whitespace-nowrap ${
-              demoSceneIdx >= 0 ? 'bg-[#FF5200] text-white' : 'text-[#FF5200] hover:bg-white/60'
+              mode === 'growth' ? 'bg-white text-[#FC8019] shadow-xs' : 'text-[#686B78] hover:text-[#161616]'
             }`}
           >
-            {demoSceneIdx >= 0 ? <Square className="w-3 h-3 fill-white" /> : <Play className="w-3 h-3 fill-[#FF5200]" />}
-            {demoSceneIdx >= 0 ? 'Stop Story' : 'Play Campus+ Story'}
+            <BookOpen className="w-3.5 h-3.5" /> Growth Story
+          </button>
+          <button
+            type="button"
+            onClick={() => openStoryMode(false)}
+            className="px-3.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 whitespace-nowrap bg-[#FC8019] text-white hover:bg-[#E06D0D] transition-colors shadow-xs"
+          >
+            <Play className="w-3 h-3 fill-white" />
+            <span>Experience Story Mode</span>
           </button>
           <button
             type="button"
@@ -435,17 +653,18 @@ export default function App() {
           </button>
         </div>
 
-        {/* Persona Switcher, Replay Namaste, Audio, Reset, Fullscreen */}
+        {/* View Podcast, Persona Switcher, Audio, Reset, Fullscreen */}
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowSplash(true)}
-            className="h-8 px-2.5 rounded-lg border border-[#FC8019]/40 bg-[#FFF2E7] text-[#FF5200] text-[11px] font-bold flex items-center gap-1 hover:bg-[#FFE6D2] whitespace-nowrap"
-            title="Replay Namaste intro"
+          <a
+            href="https://youtu.be/Ca-KHTWL0LA"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="h-8 px-2.5 rounded-lg border border-[#FC8019]/40 bg-[#FFF2E7] text-[#FF5200] text-[11px] font-bold flex items-center gap-1.5 hover:bg-[#FFE6D2] transition-colors whitespace-nowrap"
+            title="Watch Podcast on YouTube"
           >
-            <Sparkles className="w-3 h-3" />
-            <span>नमस्ते</span>
-          </button>
+            <Headphones className="w-3.5 h-3.5" />
+            <span>View Podcast</span>
+          </a>
           <select
             value={state.personaId}
             onChange={(e) => switchPersona(e.target.value as PersonaId)}
@@ -491,6 +710,7 @@ export default function App() {
           </button>
         </div>
       </header>
+      )}
 
       {/* Guided Demo Scene Caption Banner */}
       {demoSceneIdx >= 0 && (
@@ -518,8 +738,24 @@ export default function App() {
         </div>
       )}
 
-      {/* Main Content Area: Ops Centre OR Centered Mobile Device Frame */}
-      {mode === 'ops' ? (
+      {/* Main Content Area: Landing Page, Ops Centre, Full Growth Story OR Centered Mobile Device Frame */}
+      {mode === 'landing' ? (
+        <SwiggyLandingPage
+          onOpenApp={(targetScreen, opts) => {
+            audioEngine.unlock();
+            setMode('student');
+            setOpenPartyMode(Boolean(opts?.partyMode));
+            navigate(targetScreen);
+            if (!hasSeenStoryInvite) {
+              setHasSeenStoryInvite(true);
+              setShowStoryInvite(true);
+            }
+          }}
+          onOpenGrowthStory={() => setMode('growth')}
+          onOpenStoryMode={() => openStoryMode(false)}
+          onOpenOpsCentre={() => setMode('ops')}
+        />
+      ) : mode === 'ops' ? (
         <OperationsCentre
           state={state}
           onSwapLaukiPaneer={handleSwapLaukiPaneer}
@@ -530,6 +766,19 @@ export default function App() {
             setState((p) => ({ ...p, consolidation: { ...p.consolidation, ...partial } }))
           }
           onSwitchToStudent={() => setMode('student')}
+        />
+      ) : mode === 'growth' ? (
+        <GrowthStoryPage
+          onOpenStudentScreen={(targetScreen) => {
+            setMode('student');
+            navigate(targetScreen);
+          }}
+          onOpenOpsCentre={() => setMode('ops')}
+          onSimulateLate={() => openSimulateLate('Dakshina Tiffin Co. · South Indian Breakfast Box')}
+          onClaimReward={handleClaimPromiseReward}
+          onBackToApp={() => setMode('student')}
+          onTryPartyMode={launchPartyMode}
+          onAwardPoints={awardCampusPoints}
         />
       ) : (
         <div className="flex-1 w-full max-w-[1840px] mx-auto px-3 sm:px-5 lg:px-7 py-4 lg:py-5 flex flex-col lg:grid lg:grid-cols-[minmax(280px,1.18fr)_420px_minmax(280px,1.08fr)] gap-5 lg:gap-6 xl:gap-7 items-center lg:items-stretch">
@@ -563,6 +812,8 @@ export default function App() {
                     audioEngine.play('sonic_logo');
                     navigate('campus-home');
                   }}
+                  onOpenStoryMode={() => openStoryMode(false)}
+                  onOpenPartyMode={launchPartyMode}
                   onNavigate={navigate}
                   onAddQuickRestaurantItem={(restId) => {
                     const match = CATALOG_ITEMS.find((c) => c.restaurantId === restId) || CATALOG_ITEMS[0];
@@ -658,6 +909,8 @@ export default function App() {
                       notifications: p.notifications.map((n) => ({ ...n, read: true })),
                     }))
                   }
+                  onToggleMessOff={() => setState((p) => ({ ...p, messOff: !p.messOff }))}
+                  onSelectBreakMin={(mins) => setState((p) => ({ ...p, selectedBreakMin: mins }))}
                 />
               )}
 
@@ -733,6 +986,8 @@ export default function App() {
                     handleAddCatalogItem(item);
                     setState((p) => ({ ...p, activeTicketId: null, brunchCouponActive: true }));
                   }}
+                  onSelectBreakMin={(mins) => setState((p) => ({ ...p, selectedBreakMin: mins }))}
+                  onSimulateLate={openSimulateLate}
                 />
               )}
 
@@ -756,6 +1011,23 @@ export default function App() {
                     }))
                   }
                   onAddToCart={handleAddCatalogItem}
+                  onBuyMoreTickets={() => {
+                    audioEngine.unlock();
+                    audioEngine.play('celebrate');
+                    setState((p) => {
+                      const startNum = p.escapeTickets.length + 1;
+                      const packId = Date.now();
+                      const extraTickets = Array.from({ length: 5 }, (_, idx) => ({
+                        id: `esc-pack-${packId}-${idx}`,
+                        ticketNumber: `ME-${String(startNum + idx).padStart(2, '0')}`,
+                        status: 'available' as const,
+                      }));
+                      return {
+                        ...p,
+                        escapeTickets: [...p.escapeTickets, ...extraTickets],
+                      };
+                    });
+                  }}
                 />
               )}
 
@@ -801,7 +1073,14 @@ export default function App() {
                 <BeyondGateScreen
                   restaurants={RESTAURANTS}
                   bookedTables={state.bookedTables}
-                  onBack={() => navigate('campus-home')}
+                  onBack={() => {
+                    setOpenPartyMode(false);
+                    navigate('campus-home');
+                  }}
+                  initialPartyMode={openPartyMode}
+                  onPartyModeChange={(isOpen) => setOpenPartyMode(isOpen)}
+                  onAwardPoints={awardCampusPoints}
+                  onNavigate={navigate}
                   onBookTable={(r: Restaurant, guests: number, slot: string) =>
                     setState((p) => ({
                       ...p,
@@ -906,24 +1185,106 @@ export default function App() {
                   onUpdateAudio={(partial) =>
                     setState((p) => ({ ...p, voiceSettings: { ...p.voiceSettings, ...partial } }))
                   }
+                  onToggleMonthEnd={() => setState((p) => ({ ...p, monthEndMode: !p.monthEndMode }))}
+                />
+              )}
+
+              {screen === 'campus-ai' && (
+                <CampusAiScreen
+                  state={state}
+                  persona={persona}
+                  catalog={CATALOG_ITEMS}
+                  onBack={() => navigate('campus-home')}
+                  onNavigate={navigate}
+                  onAddToCart={handleAddCatalogItem}
+                  onSimulateLate={openSimulateLate}
+                />
+              )}
+
+              {screen === 'nudge-lab' && (
+                <NudgeLabScreen
+                  state={state}
+                  onBack={() => navigate('campus-home')}
+                  onNavigate={navigate}
+                  onPushSent={(trigger) =>
+                    setState((p) => ({
+                      ...p,
+                      dailyPushCount: Math.min(2, (p.dailyPushCount ?? 0) + 1),
+                      messOff: trigger.setsMessOff ? true : p.messOff,
+                      monthEndMode: trigger.setsMonthEnd ? true : p.monthEndMode,
+                    }))
+                  }
+                  onToggleMutePushes={() => setState((p) => ({ ...p, pushMuted: !p.pushMuted }))}
+                  onResetPushCount={() => setState((p) => ({ ...p, dailyPushCount: 0 }))}
+                  onSelectBreakMin={(mins) => setState((p) => ({ ...p, selectedBreakMin: mins }))}
+                  onOpenPromiseMissed={() => openSimulateLate('Dakshina Tiffin Co. · South Indian Breakfast Box')}
+                />
+              )}
+
+              {screen === 'growth-story' && (
+                <GrowthStoryScreen
+                  onBack={() => navigate('campus-home')}
+                  onNavigate={navigate}
+                />
+              )}
+
+              {screen === 'last-call' && (
+                <LastCallBentoScreen
+                  state={state}
+                  onBack={() => navigate('campus-home')}
+                  onNavigate={navigate}
+                  onReserveBox={handleReserveLastCallBox}
+                  onRefundReservation={handleRefundLastCallReservation}
+                  onAddRestaurantBox={handleAddRestaurantBox}
+                />
+              )}
+
+              {screen === 'instamart' && (
+                <InstamartScreen
+                  state={state}
+                  persona={persona}
+                  onNavigate={navigate}
+                  onAddToCart={handleAddCatalogItem}
+                  onUpdateCartQty={(catalogId, delta) =>
+                    setState((p) => ({
+                      ...p,
+                      cart: p.cart
+                        .map((c) => (c.catalogId === catalogId ? { ...c, quantity: c.quantity + delta } : c))
+                        .filter((c) => c.quantity > 0),
+                    }))
+                  }
+                />
+              )}
+
+              {screen === 'scenes' && (
+                <ScenesScreen
+                  persona={persona}
+                  onNavigate={navigate}
+                  onOpenPartyMode={launchPartyMode}
                 />
               )}
             </div>
 
-            {/* Floating Ask Buddy Mic FAB */}
-            {screen !== 'cart' && screen !== 'onboarding' && screen !== 'food-dna' && screen !== 'wrapped' && (
+            {/* Floating Ask Buddy / Campus AI Mic FAB */}
+            {screen !== 'cart' &&
+              screen !== 'onboarding' &&
+              screen !== 'food-dna' &&
+              screen !== 'wrapped' &&
+              screen !== 'campus-ai' &&
+              screen !== 'instamart' &&
+              screen !== 'scenes' && (
               <button
                 type="button"
                 onClick={() => {
                   audioEngine.unlock();
                   audioEngine.play('food_pop');
-                  setAskBuddyOpen(true);
+                  navigate('campus-ai');
                 }}
                 className="absolute right-3.5 bottom-[72px] z-30 h-11 px-3.5 rounded-full bg-[#161616] text-white shadow-lg flex items-center gap-1.5 font-display font-bold text-[12px] active:scale-95 transition-transform border border-white/15"
-                aria-label="Ask Buddy voice assistant"
+                aria-label="Open Campus AI Buddy"
               >
                 <Mic className="w-4 h-4 text-[#FC8019]" />
-                <span>Ask Buddy</span>
+                <span>Campus AI</span>
               </button>
             )}
 
@@ -988,6 +1349,14 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* Class-Ready Promise Missed Reward Sheet */}
+      <PromiseMissedSheet
+        open={promiseMissedOpen}
+        onClose={() => setPromiseMissedOpen(false)}
+        onClaimReward={handleClaimPromiseReward}
+        orderTitle={lateOrderTitle}
+      />
     </div>
   );
 }

@@ -14,6 +14,7 @@ interface MessEscapeScreenProps {
   onNavigate: (s: ScreenId) => void;
   onActivateTicket: (ticketId: string | null) => void;
   onAddToCart: (item: MenuCatalogItem) => void;
+  onBuyMoreTickets?: () => void;
 }
 
 export const MessEscapeScreen: React.FC<MessEscapeScreenProps> = ({
@@ -24,6 +25,7 @@ export const MessEscapeScreen: React.FC<MessEscapeScreenProps> = ({
   onNavigate,
   onActivateTicket,
   onAddToCart,
+  onBuyMoreTickets,
 }) => {
   const [tearingId, setTearingId] = useState<string | null>(null);
   const [confetti, setConfetti] = useState(false);
@@ -66,8 +68,8 @@ export const MessEscapeScreen: React.FC<MessEscapeScreenProps> = ({
             <p className="text-[11px] text-[#686B78]">Five meals a month. Your rules.</p>
           </div>
         </div>
-        <span className="font-mono text-[12px] font-bold text-[#FF5200] tabular-nums">
-          {persona.messVerified ? `${state.escapeTickets.filter((t) => t.status !== 'redeemed').length}/5 left` : 'Locked'}
+        <span className="font-mono text-[12px] font-bold text-[#ff5200] tabular-nums">
+          {persona.messVerified ? `${state.escapeTickets.filter((t) => t.status !== 'redeemed').length}/${state.escapeTickets.length} left` : 'Locked'}
         </span>
       </div>
 
@@ -177,9 +179,34 @@ export const MessEscapeScreen: React.FC<MessEscapeScreenProps> = ({
               })}
             </div>
 
+            {/* Paid Refill Pack: 5 more Mess Escape coupons at ₹149 */}
+            <div className="rounded-2xl bg-gradient-to-r from-[#02060c] to-[#1e1a18] text-white p-4 flex items-center justify-between gap-3 border border-[#ff5200]/35">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold text-[#0eaf79]">Out of free monthly passes?</p>
+                <p className="font-display font-extrabold text-[14px] leading-tight mt-0.5">
+                  Buy 5 more Mess Escape cards · ₹149
+                </p>
+                <p className="text-[10.5px] text-white/70 mt-0.5">
+                  Up to ₹250 savings value · Demo pack (no real charge)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.play('celebrate');
+                  setConfetti(true);
+                  onBuyMoreTickets?.();
+                  window.setTimeout(() => setConfetti(false), 1400);
+                }}
+                className="px-3.5 py-2 rounded-[12px] bg-[#ff5200] hover:bg-[#e64a00] text-white font-display font-bold text-[12px] shrink-0"
+              >
+                Buy +5
+              </button>
+            </div>
+
             {/* Dynamic Discount Illustration Examples */}
-            <div className="bg-white rounded-2xl p-3.5 border border-[#E9E9EB]">
-              <h3 className="font-display font-bold text-[12px] text-[#161616] mb-2">
+            <div className="bg-white rounded-2xl p-3.5 border border-[#e2e2e7]">
+              <h3 className="font-display font-bold text-[12px] text-[#02060c] mb-2">
                 How your discount calculates
               </h3>
               <div className="grid grid-cols-3 gap-2 text-center">

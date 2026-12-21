@@ -21,6 +21,10 @@ export type SoundEffect =
   | 'notify_brunch'
   | 'notify_alert'
   | 'notify_drop'
+  | 'dna_swipe_right'
+  | 'dna_swipe_left'
+  | 'dna_swipe_up'
+  | 'dna_complete'
   | 'sonic_logo'
   | 'error';
 
@@ -408,6 +412,35 @@ class CampusAudioEngine {
         this.tone(392.0, 0.1, 'sine', 0.09, 0, 493.88);
         this.tone(587.33, 0.12, 'triangle', 0.09, 0.09, 659.25);
         this.tone(783.99, 0.3, 'sine', 0.11, 0.18);
+        break;
+      case 'dna_swipe_right':
+        // Joyful rising kalimba-like major arpeggio (Love it!) + soft air swoosh
+        this.noiseBurst(0.11, 2400, 1.4, 0.032, 0);
+        this.tone(392.0, 0.16, 'sine', 0.1, 0);          // G4
+        this.tone(493.88, 0.18, 'triangle', 0.095, 0.055); // B4
+        this.tone(587.33, 0.22, 'sine', 0.1, 0.11);       // D5
+        this.tone(783.99, 0.34, 'sine', 0.11, 0.165);     // G5 sparkle
+        this.tone(987.77, 0.28, 'sine', 0.045, 0.22);     // B5 shimmer
+        break;
+      case 'dna_swipe_left':
+        // Gentle, warm descending woodblock/pluck (Skip) + soft brush whoosh
+        this.noiseBurst(0.12, 1100, 1.6, 0.04, 0);
+        this.tone(349.23, 0.12, 'triangle', 0.085, 0, 293.66); // F4 -> D4
+        this.tone(261.63, 0.18, 'sine', 0.08, 0.075, 220.0);   // C4 -> A3
+        break;
+      case 'dna_swipe_up':
+        // Playful dreamy chime for "Occasionally"
+        this.tone(587.33, 0.14, 'sine', 0.085, 0);         // D5
+        this.tone(440.0, 0.14, 'triangle', 0.07, 0.065);   // A4
+        this.tone(739.99, 0.26, 'sine', 0.08, 0.13);       // F#5
+        break;
+      case 'dna_complete':
+        // Uplifting Food DNA ready chord fanfare
+        this.tone(523.25, 0.18, 'triangle', 0.095, 0);     // C5
+        this.tone(659.25, 0.2, 'triangle', 0.095, 0.075);  // E5
+        this.tone(783.99, 0.24, 'sine', 0.1, 0.15);        // G5
+        this.tone(987.77, 0.28, 'sine', 0.085, 0.225);     // B5
+        this.tone(1046.5, 0.48, 'sine', 0.12, 0.3);        // C6
         break;
       case 'error':
         this.tone(260, 0.16, 'triangle', 0.09, 0, 190);

@@ -1,31 +1,44 @@
 @import "tailwindcss";
 
+:root {
+  --orange: #ff5200;
+  --dineout-green: #0eaf79;
+  --text: #02060c;
+  --text-muted: #686b78;
+  --bg: #ffffff;
+  --surface: #f0f0f5;
+  --border: #e2e2e7;
+  --footer-bg: #02060c;
+}
+
 @theme {
-  --color-swiggy-orange: #FC8019;
-  --color-swiggy-deep: #FF5200;
-  --color-swiggy-soft: #FFF2E7;
-  --color-swiggy-text: #161616;
-  --color-swiggy-secondary: #686B78;
-  --color-swiggy-muted: #93959F;
-  --color-swiggy-bg: #F2F2F5;
-  --color-swiggy-divider: #E9E9EB;
-  --color-swiggy-green: #1BA672;
-  --color-swiggy-blue: #3868D9;
-  --font-display: "Plus Jakarta Sans", "Manrope", system-ui, sans-serif;
-  --font-body: "Manrope", "Plus Jakarta Sans", system-ui, sans-serif;
+  --color-swiggy-orange: #ff5200;
+  --color-swiggy-deep: #ff5200;
+  --color-swiggy-soft: #fff2e7;
+  --color-swiggy-text: #02060c;
+  --color-swiggy-secondary: #686b78;
+  --color-swiggy-muted: #93959f;
+  --color-swiggy-bg: #f0f0f5;
+  --color-swiggy-divider: #e2e2e7;
+  --color-swiggy-green: #0eaf79;
+  --color-swiggy-blue: #3868d9;
+  --font-display: "Plus Jakarta Sans", sans-serif;
+  --font-body: "Plus Jakarta Sans", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 @layer base {
   html,
   body {
-    font-family: var(--font-body);
-    color: #161616;
-    background-color: #F2F2F5;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    color: var(--text);
+    background-color: var(--surface);
+    font-size: 15px;
+    line-height: 1.4;
   }
 
   h1, h2, h3, h4, .font-display {
-    font-family: var(--font-display);
+    font-family: "Plus Jakarta Sans", sans-serif;
   }
 
   .tabular-nums {

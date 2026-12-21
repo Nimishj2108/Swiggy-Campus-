@@ -3,6 +3,7 @@ import {
   Bell,
   Coffee,
   Film,
+  Heart,
   MapPin,
   MessageSquareHeart,
   ShieldCheck,
@@ -18,6 +19,7 @@ export type FeatureKey =
   | 'brunch-break'
   | 'mess-escape'
   | 'community'
+  | 'food-dna'
   | 'campus-drops'
   | 'beyond-gate'
   | 'onboarding'
@@ -60,18 +62,18 @@ export const INTRODUCED_FEATURES: IntroducedFeature[] = [
     key: 'mess-escape',
     priority: '02',
     title: 'Mess Escape Tickets',
-    badge: '5 / Month',
+    badge: '5 Free + ₹149',
     screen: 'mess-escape',
     oneLiner:
-      'Five monthly passes giving 30% off (up to ₹50) on qualifying meals whenever mess food misses.',
+      '5 free monthly passes (30% off up to ₹50). After all 5 expire, students can buy 5 more Mess Escape coupons at ₹149.',
     whyEmbedded:
-      'Prepaid hostellers dislike paying double on bad mess days. Capped passes remove guilt while protecting margins.',
+      'Prepaid hostellers dislike paying double on bad mess days. Paid ₹149 refill packs also unlock recurring Swiggy revenue.',
     whyHappening:
-      'Students abandon carts on weekdays because ordering outside feels like wasting prepaid mess fees.',
+      'Students abandon carts on weekdays because ordering outside feels like wasting prepaid mess fees — heavy users want more passes after 5.',
     howHappening:
-      'Verified mess card unlocks 5 monthly passes → auto-applies 30% off (max ₹50) at checkout → resets on the 1st.',
+      'Verified mess card unlocks 5 free monthly passes → auto-applies 30% off (max ₹50) → buy +5 more Escape cards for ₹149 anytime.',
     icon: Ticket,
-    accent: '#FF5200',
+    accent: '#ff5200',
   },
   {
     key: 'community',
@@ -91,8 +93,25 @@ export const INTRODUCED_FEATURES: IntroducedFeature[] = [
     accent: '#E11D48',
   },
   {
-    key: 'campus-drops',
+    key: 'food-dna',
     priority: '04',
+    title: 'Food DNA · Swipe & Tune',
+    badge: 'Audio Swipe',
+    screen: 'food-dna',
+    oneLiner:
+      'Swipe left to skip, right to love, or tap for occasional — every swipe plays its own pleasant melodic tune!',
+    whyEmbedded:
+      'Makes onboarding fun in 15 seconds while mapping dislikes (like Lauki) to instant Mess Escape alerts.',
+    whyHappening:
+      'Students skip boring checkboxes and forms, leaving food apps clueless about their tastes, allergies & budget.',
+    howHappening:
+      'Card deck with ← Skip pluck, ↑ Maybe bell & → Love kalimba chime → locks diet/allergy filters & personal DNA badges.',
+    icon: Heart,
+    accent: '#0eaf79',
+  },
+  {
+    key: 'campus-drops',
+    priority: '05',
     title: 'Campus Drops',
     badge: 'Free Delivery',
     screen: 'campus-drops',
@@ -109,7 +128,7 @@ export const INTRODUCED_FEATURES: IntroducedFeature[] = [
   },
   {
     key: 'beyond-gate',
-    priority: '05',
+    priority: '06',
     title: 'Popular Spots ≤ 5 km',
     badge: 'Nearby Picks',
     screen: 'beyond-gate',
@@ -126,7 +145,7 @@ export const INTRODUCED_FEATURES: IntroducedFeature[] = [
   },
   {
     key: 'onboarding',
-    priority: '06',
+    priority: '07',
     title: 'Mess Card Verify',
     badge: 'Claim Demo',
     screen: 'onboarding',
@@ -144,7 +163,7 @@ export const INTRODUCED_FEATURES: IntroducedFeature[] = [
   },
   {
     key: 'alerts',
-    priority: '07',
+    priority: '08',
     title: '3-Sound Smart Alerts',
     badge: 'Audio UX',
     screen: 'profile',
@@ -167,34 +186,47 @@ const SOUND_SAMPLES: Array<{ label: string; sfx: SoundEffect }> = [
   { label: 'Drop', sfx: 'notify_drop' },
 ];
 
+const DNA_SWIPE_TUNES: Array<{ label: string; sfx: SoundEffect; color: string }> = [
+  { label: '← Skip', sfx: 'dna_swipe_left', color: '#ff5200' },
+  { label: 'OK', sfx: 'dna_swipe_up', color: '#3868D9' },
+  { label: 'Love →', sfx: 'dna_swipe_right', color: '#0eaf79' },
+];
+
 export function resolveActiveFeatureKey(screen: ScreenId, mode: AppMode): FeatureKey {
   if (mode === 'ops') return 'campus-drops';
-  if (screen === 'brunch-break') return 'brunch-break';
+  if (screen === 'brunch-break' || screen === 'growth-story' || screen === 'last-call') return 'brunch-break';
   if (screen === 'mess-escape') return 'mess-escape';
-  if (screen === 'community' || screen === 'mess-menu' || screen === 'food-dna') return 'community';
-  if (screen === 'campus-drops' || screen === 'tracking') return 'campus-drops';
-  if (screen === 'beyond-gate' || screen === 'swiggy-home') return 'beyond-gate';
+  if (screen === 'food-dna') return 'food-dna';
+  if (screen === 'community' || screen === 'mess-menu' || screen === 'campus-ai') return 'community';
+  if (screen === 'campus-drops' || screen === 'tracking' || screen === 'instamart') return 'campus-drops';
+  if (screen === 'beyond-gate' || screen === 'swiggy-home' || screen === 'scenes') return 'beyond-gate';
   if (screen === 'onboarding') return 'onboarding';
-  if (screen === 'profile') return 'alerts';
+  if (screen === 'profile' || screen === 'nudge-lab') return 'alerts';
   return 'brunch-break';
 }
 
 const SCREEN_LABELS: Record<ScreenId, string> = {
-  'swiggy-home': 'Swiggy Home',
+  'swiggy-home': 'Swiggy Food Home',
+  instamart: 'Swiggy Instamart (14 mins)',
+  scenes: 'Swiggy Scenes (Events & Nightlife)',
   onboarding: 'Claim Mess Card Verify',
   'food-dna': 'Food DNA Setup',
   'campus-home': 'Campus+ Home',
   community: 'Campus Community & Triggers',
   'mess-menu': 'Weekly Mess Menu',
-  'brunch-break': 'Brunch Break (≤ 5 km)',
+  'brunch-break': 'Break Bites & Brunch (≤ 5 km)',
   'mess-escape': 'Mess Escape Tickets',
-  'campus-drops': 'Campus Drops',
-  'beyond-gate': 'Popular Spots ≤ 5 km',
-  cart: 'Cart & Transparent Bill',
+  'campus-drops': 'Squad & Campus Drops',
+  'beyond-gate': 'Dineout & Party Mode',
+  cart: 'Cart & Deal Stacker',
   tracking: 'Live Drop Tracking',
   savings: 'Student Savings',
   wrapped: 'Campus Wrapped',
-  profile: 'Profile & 3 Alert Sounds',
+  profile: 'Campus+ Hub & Alert Sounds',
+  'campus-ai': 'Campus AI Buddy (RAG)',
+  'nudge-lab': 'Nudge Lab (Push Simulator)',
+  'growth-story': 'Growth Story & Timeline',
+  'last-call': 'Last-Call Bento (Good Food Saved)',
 };
 
 const FilmAnimationScene: React.FC<{ featureKey: FeatureKey }> = ({ featureKey }) => {
@@ -249,28 +281,54 @@ const FilmAnimationScene: React.FC<{ featureKey: FeatureKey }> = ({ featureKey }
 
     case 'mess-escape':
       return (
-        <svg viewBox="0 0 320 164" className="w-full h-[176px]" aria-hidden="true">
+        <svg viewBox="0 0 320 172" className="w-full h-[182px]" aria-hidden="true">
+          {/* 5 Free Monthly Passes */}
           {[0, 1, 2, 3, 4].map((i) => (
-            <g key={i} transform={`translate(${20 + i * 26}, ${34 + (i % 2) * 5})`}>
+            <g key={i} transform={`translate(${12 + i * 24}, ${24 + (i % 2) * 5})`}>
               <rect
-                width="42"
-                height="72"
+                width="38"
+                height="66"
                 rx="8"
-                fill={i === 4 ? '#FF5200' : '#262A36'}
-                stroke={i === 4 ? '#FFF' : '#FC8019'}
+                fill={i < 4 ? '#232734' : '#3B1810'}
+                stroke="#ff5200"
+                strokeWidth={i === 4 ? 1.8 : 1}
                 strokeOpacity={i === 4 ? 0.95 : 0.45}
                 className={i === 4 ? 'animate-film-dot' : undefined}
               />
-              <text x="21" y="32" textAnchor="middle" fill="#FFF" fontSize="9.5" fontWeight="800">#{i + 1}</text>
-              <text x="21" y="50" textAnchor="middle" fill={i === 4 ? '#FEF08A' : '#FC8019'} fontSize="8.5" fontWeight="800">-30%</text>
+              <text x="19" y="25" textAnchor="middle" fill="#94A3B8" fontSize="7.5" fontWeight="700">FREE</text>
+              <text x="19" y="42" textAnchor="middle" fill="#FFF" fontSize="10" fontWeight="800">#{i + 1}</text>
+              <text x="19" y="56" textAnchor="middle" fill="#FDBA74" fontSize="7.5" fontWeight="800">-30%</text>
             </g>
           ))}
-          <path d="M192 70 L224 70" stroke="#1BA672" strokeWidth="3" strokeDasharray="6 4" className="animate-dash-flow" />
-          <rect x="228" y="34" width="76" height="74" rx="12" fill="#132A21" stroke="#1BA672" strokeWidth="1.8" />
-          <text x="266" y="61" textAnchor="middle" fill="#6EE7B7" fontSize="9" fontWeight="700">CAP ₹50</text>
-          <text x="266" y="85" textAnchor="middle" fill="#FFF" fontSize="15" fontWeight="800">₹104</text>
-          <text x="160" y="144" textAnchor="middle" fill="#CBD5E1" fontSize="8.8" fontWeight="700">
-            5 MONTHLY PASSES → ZERO DOUBLE-PAY GUILT
+
+          {/* Animated flow arrow to Paid Refill Pack */}
+          <path d="M156 58 L192 58" stroke="#0eaf79" strokeWidth="3" strokeDasharray="6 4" className="animate-dash-flow" />
+          <polygon points="190,52 200,58 190,64" fill="#0eaf79" />
+
+          {/* Paid +5 Pack @ ₹149 */}
+          <g transform="translate(202, 20)" className="animate-float">
+            <rect width="106" height="78" rx="12" fill="url(#escapeGrad)" stroke="#FEF08A" strokeWidth="1.6" />
+            <defs>
+              <linearGradient id="escapeGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#ff5200" />
+                <stop offset="100%" stopColor="#0eaf79" />
+              </linearGradient>
+            </defs>
+            <rect x="10" y="9" width="86" height="16" rx="5" fill="rgba(2,6,12,0.35)" />
+            <text x="53" y="20" textAnchor="middle" fill="#FEF08A" fontSize="7.5" fontWeight="800">ALL 5 USED?</text>
+            <text x="53" y="43" textAnchor="middle" fill="#FFF" fontSize="12.5" fontWeight="800">+5 PASSES</text>
+            <text x="53" y="61" textAnchor="middle" fill="#FFF" fontSize="14.5" fontWeight="800">₹149 ONLY</text>
+            <text x="53" y="72" textAnchor="middle" fill="#D1FAE5" fontSize="6.8" fontWeight="700">NEW REVENUE STREAM</text>
+          </g>
+
+          {/* Bottom revenue & savings bar */}
+          <rect x="16" y="114" width="288" height="32" rx="9" fill="#131924" stroke="#2D3342" />
+          <circle cx="32" cy="130" r="5" fill="#0eaf79" className="animate-film-dot" />
+          <text x="44" y="133.5" fill="#E2E8F0" fontSize="8.8" fontWeight="700">
+            5 Free / Month → Buy 5 More @ ₹149 (up to ₹250 value)
+          </text>
+          <text x="160" y="162" textAnchor="middle" fill="#6EE7B7" fontSize="8" fontWeight="800">
+            SAVES STUDENTS MONEY · GROWS SWIGGY REVENUE
           </text>
         </svg>
       );
@@ -292,6 +350,42 @@ const FilmAnimationScene: React.FC<{ featureKey: FeatureKey }> = ({ featureKey }
           <circle cx="238" cy="112" r="6" fill="#FC8019" className="animate-film-dot" style={{ animationDelay: '0.9s' }} />
           <text x="238" y="130" textAnchor="middle" fill="#FFF" fontSize="8.5" fontWeight="700">Biryani Blues · 3.6 km</text>
           <text x="76" y="148" textAnchor="middle" fill="#6EE7B7" fontSize="8.6" fontWeight="800">ALL WITHIN 5 KM</text>
+        </svg>
+      );
+
+    case 'food-dna':
+      return (
+        <svg viewBox="0 0 320 170" className="w-full h-[180px]" aria-hidden="true">
+          {/* Left Skip Card */}
+          <g transform="translate(18, 34) rotate(-8 42 52)">
+            <rect width="84" height="104" rx="14" fill="#2A1612" stroke="#ff5200" strokeWidth="1.6" />
+            <text x="42" y="34" textAnchor="middle" fill="#FDBA74" fontSize="8" fontWeight="800">← SWIPE LEFT</text>
+            <text x="42" y="58" textAnchor="middle" fill="#FFF" fontSize="12" fontWeight="800">Lauki</text>
+            <rect x="18" y="72" width="48" height="18" rx="6" fill="#ff5200" />
+            <text x="42" y="84.5" textAnchor="middle" fill="#FFF" fontSize="8" fontWeight="800">SKIP ✕</text>
+          </g>
+
+          {/* Center Musical Swipe Card */}
+          <g transform="translate(114, 18)" className="animate-float">
+            <rect width="92" height="114" rx="16" fill="#1E2430" stroke="#FACC15" strokeWidth="2" />
+            <circle cx="46" cy="48" r="21" fill="#0eaf79" fillOpacity="0.25" stroke="#0eaf79" strokeWidth="1.6" />
+            <text x="46" y="53" textAnchor="middle" fill="#6EE7B7" fontSize="14" fontWeight="800">♪</text>
+            <text x="46" y="84" textAnchor="middle" fill="#FFF" fontSize="11.5" fontWeight="800">Food DNA</text>
+            <text x="46" y="99" textAnchor="middle" fill="#94A3B8" fontSize="7.4" fontWeight="700">TAP OR SWIPE</text>
+          </g>
+
+          {/* Right Love Card */}
+          <g transform="translate(218, 34) rotate(8 42 52)">
+            <rect width="84" height="104" rx="14" fill="#0F2A22" stroke="#0eaf79" strokeWidth="1.8" className="animate-film-dot" />
+            <text x="42" y="34" textAnchor="middle" fill="#6EE7B7" fontSize="8" fontWeight="800">SWIPE RIGHT →</text>
+            <text x="42" y="58" textAnchor="middle" fill="#FFF" fontSize="12" fontWeight="800">Paneer</text>
+            <rect x="18" y="72" width="48" height="18" rx="6" fill="#0eaf79" />
+            <text x="42" y="84.5" textAnchor="middle" fill="#FFF" fontSize="8" fontWeight="800">LOVE ♥</text>
+          </g>
+
+          <text x="160" y="156" textAnchor="middle" fill="#6EE7B7" fontSize="8.4" fontWeight="800">
+            SKIP PLUCK · MAYBE BELL · LOVE KALIMBA CHIME
+          </text>
         </svg>
       );
 
@@ -393,13 +487,13 @@ export const FeatureListPanel: React.FC<FeatureListPanelProps> = ({
   return (
     <aside className="w-full h-full flex flex-col">
       <div className="bg-white rounded-3xl border border-[#E2E4EA] shadow-[0_12px_36px_rgba(22,22,22,0.08)] overflow-hidden flex flex-col h-full">
-        <div className="px-6 py-4 border-b border-[#EFEFF3] bg-gradient-to-r from-[#FFF6EE] to-white shrink-0">
-          <p className="font-display font-extrabold text-[19px] text-[#161616] flex items-center gap-2 leading-tight tracking-tight">
-            <Sparkles className="w-5 h-5 text-[#FC8019] shrink-0" />
+        <div className="px-6 py-4 border-b border-[#e2e2e7] bg-gradient-to-r from-[#fff6ee] to-white shrink-0">
+          <p className="font-display font-extrabold text-[19px] text-[#02060c] flex items-center gap-2 leading-tight tracking-tight">
+            <Sparkles className="w-5 h-5 text-[#ff5200] shrink-0" />
             Features We Have Introduced
           </p>
-          <p className="text-[12.5px] text-[#686B78] mt-1 font-medium">
-            Ranked by student impact · Click any feature to preview live.
+          <p className="text-[13.5px] font-extrabold text-[#ff5200] mt-1.5">
+            Click the feature to view it in the app.
           </p>
         </div>
 
@@ -459,6 +553,28 @@ export const FeatureListPanel: React.FC<FeatureListPanelProps> = ({
                     </p>
                   </div>
                 </button>
+
+                {feat.key === 'food-dna' && (
+                  <div className="px-4 pb-3.5 flex items-center gap-1.5 flex-wrap">
+                    <span className="text-[11px] font-bold text-[#686B78] flex items-center gap-1 mr-auto">
+                      <Volume2 className="w-3.5 h-3.5 text-[#0eaf79]" /> Swipe tunes:
+                    </span>
+                    {DNA_SWIPE_TUNES.map((t) => (
+                      <button
+                        key={t.sfx}
+                        type="button"
+                        onClick={() => {
+                          audioEngine.unlock();
+                          audioEngine.play(t.sfx);
+                        }}
+                        className="px-2.5 py-1 rounded-lg border border-[#E2E4EA] bg-white hover:bg-[#E8FAF3] text-[11px] font-bold transition-colors"
+                        style={{ color: t.color }}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 {feat.key === 'alerts' && (
                   <div className="px-4 pb-3.5 flex items-center gap-2">
@@ -523,7 +639,7 @@ export const FeatureFilmScreen: React.FC<FeatureFilmScreenProps> = ({ screen, mo
 
             <div>
               <span className="text-[12px] font-mono font-bold text-[#FC8019]">
-                PRIORITY #{activeFeature.priority} OF 07
+                PRIORITY #{activeFeature.priority} OF 08
               </span>
               <h3 className="font-display font-extrabold text-[23px] text-white leading-tight mt-1">
                 {activeFeature.title}
@@ -554,7 +670,7 @@ export const FeatureFilmScreen: React.FC<FeatureFilmScreenProps> = ({ screen, mo
 
             <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] font-mono text-white/55">
               <span>DTU CAMPUS+ FILM REEL</span>
-              <span>{activeFeature.priority} / 07</span>
+              <span>{activeFeature.priority} / 08</span>
             </div>
           </div>
         </div>

@@ -1,15 +1,21 @@
-import React, { useState } from 'react';
-import { ArrowLeft, CheckCircle2, Clock, List, Map, Star, Users } from 'lucide-react';
-import { Restaurant } from '../types';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, List, Map, PartyPopper, Star, Users } from 'lucide-react';
+import { Restaurant, ScreenId } from '../types';
 import { evaluateRestaurantBreakFit, formatRupees } from '../lib/engine';
 import { audioEngine } from '../lib/audio';
 import { BottomSheet, SafeFoodImage, VegIcon } from './SharedUI';
+import { PartyModeFlow } from './PartyModeFlow';
+import { SwiggyTopTabs } from './SwiggyTopTabs';
 
 interface BeyondGateScreenProps {
   restaurants: Restaurant[];
   bookedTables: Array<{ restaurantId: string; restaurantName: string; guests: number; slot: string; confirmedAt: string }>;
   onBack: () => void;
   onBookTable: (r: Restaurant, guests: number, slot: string) => void;
+  initialPartyMode?: boolean;
+  onPartyModeChange?: (open: boolean) => void;
+  onAwardPoints?: (pts: number) => void;
+  onNavigate?: (s: ScreenId) => void;
 }
 
 const CATEGORIES = ['All', 'Meals under ₹150', 'Walking distance', 'Between lectures', 'Cafés', 'Group hangouts', 'Late-night bites'];
@@ -20,13 +26,29 @@ export const BeyondGateScreen: React.FC<BeyondGateScreenProps> = ({
   bookedTables,
   onBack,
   onBookTable,
+  initialPartyMode = false,
+  onPartyModeChange,
+  onAwardPoints,
+  onNavigate,
 }) => {
   const [view, setView] = useState<'list' | 'map'>('list');
+  const [partyModeOpen, setPartyModeOpen] = useState<boolean>(initialPartyMode);
   const [category, setCategory] = useState('All');
   const [breakMinutes, setBreakMinutes] = useState<number>(45);
   const [bookingRest, setBookingRest] = useState<Restaurant | null>(null);
   const [guests, setGuests] = useState(4);
   const [slot, setSlot] = useState('1:15 PM');
+
+  useEffect(() => {
+    if (initialPartyMode) {
+      setPartyModeOpen(true);
+    }
+  }, [initialPartyMode]);
+
+  const setPartyOpen = (next: boolean) => {
+    setPartyModeOpen(next);
+    onPartyModeChange?.(next);
+  };
 
   const filtered = restaurants.filter((r) =>
     category === 'All' ? true : r.categories.includes(category)
@@ -35,42 +57,86 @@ export const BeyondGateScreen: React.FC<BeyondGateScreenProps> = ({
   return (
     <div className="min-h-full bg-[#F2F2F5] pb-24 animate-screen-in">
       {/* Header */}
-      <div className="sticky top-0 z-20 bg-white px-4 py-3 border-b border-[#E9E9EB] flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <button type="button" onClick={onBack} className="w-8 h-8 rounded-full bg-[#F2F2F5] flex items-center justify-center" aria-label="Back">
-            <ArrowLeft className="w-4 h-4 text-[#161616]" />
-          </button>
-          <div>
-            <h1 className="font-display font-extrabold text-[15px] text-[#161616]">Beyond the Gate</h1>
-            <p className="text-[11px] text-[#686B78]">What's good around campus?</p>
+      <div className="sticky top-0 z-20 bg-white px-4 pt-3 pb-2 border-b border-[#E9E9EB] space-y-2">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <button type="button" onClick={onBack} className="w-8 h-8 rounded-full bg-[#F2F2F5] flex items-center justify-center" aria-label="Back">
+              <ArrowLeft className="w-4 h-4 text-[#161616]" />
+            </button>
+            <div>
+              <h1 className="font-display font-extrabold text-[15px] text-[#161616]">Dineout · Beyond the Gate</h1>
+              <p className="text-[11px] text-[#686B78]">Tables, breaks &amp; Party Mode</p>
+            </div>
+          </div>
+          <div className="flex p-0.5 rounded-lg bg-[#F2F2F5]">
+            <button
+              type="button"
+              onClick={() => setView('list')}
+              className={`p-1.5 rounded-md ${view === 'list' ? 'bg-white text-[#161616] shadow-xs' : 'text-[#686B78]'}`}
+              aria-label="List view"
+            >
+              <List className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setView('map')}
+              className={`p-1.5 rounded-md ${view === 'map' ? 'bg-white text-[#161616] shadow-xs' : 'text-[#686B78]'}`}
+              aria-label="Map view"
+            >
+              <Map className="w-4 h-4" />
+            </button>
           </div>
         </div>
-        <div className="flex p-0.5 rounded-lg bg-[#F2F2F5]">
-          <button
-            type="button"
-            onClick={() => setView('list')}
-            className={`p-1.5 rounded-md ${view === 'list' ? 'bg-white text-[#161616] shadow-xs' : 'text-[#686B78]'}`}
-            aria-label="List view"
-          >
-            <List className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setView('map')}
-            className={`p-1.5 rounded-md ${view === 'map' ? 'bg-white text-[#161616] shadow-xs' : 'text-[#686B78]'}`}
-            aria-label="Map view"
-          >
-            <Map className="w-4 h-4" />
-          </button>
-        </div>
+        {onNavigate && (
+          <SwiggyTopTabs
+            active="dineout"
+            theme="dineout"
+            instamartEtaLabel="14 mins"
+            onSelect={(_tab, screen) => onNavigate(screen)}
+          />
+        )}
       </div>
 
       <div className="p-4 space-y-3.5">
+        {partyModeOpen ? (
+          <PartyModeFlow
+            onExit={() => setPartyOpen(false)}
+            onCompleteParty={(pts) => onAwardPoints?.(pts)}
+          />
+        ) : (
+        <>
+        {/* Party Mode Hero Toggle Card */}
+        <button
+          type="button"
+          onClick={() => {
+            audioEngine.play('coupon');
+            setPartyOpen(true);
+          }}
+          className="w-full rounded-2xl bg-gradient-to-r from-[#022C22] via-[#064E3B] to-[#0B664A] p-4 text-left text-white border border-[#0eaf79]/45 shadow-sm flex items-center justify-between gap-3 active:scale-[0.99] transition-transform"
+        >
+          <div className="flex items-start gap-3 min-w-0">
+            <span className="w-10 h-10 rounded-xl bg-[#0eaf79] flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+              <PartyPopper className="w-5 h-5 text-white" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-display font-extrabold text-[15px] leading-tight">
+                Party Mode <span className="text-[11px] font-bold text-[#6EE7B7] ml-1">4–40 students</span>
+              </p>
+              <p className="text-[11px] text-white/85 mt-0.5 leading-snug">
+                Fixed packages from ₹249/head, invite &amp; vote link, ₹50 deposit lock &amp; live bill split.
+              </p>
+            </div>
+          </div>
+          <span className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+            <ArrowRight className="w-4 h-4 text-[#6EE7B7]" />
+          </span>
+        </button>
+
         {/* Fit My Break Selector */}
         <div className="bg-white rounded-2xl p-3.5 border border-[#E9E9EB]">
           <div className="flex items-center gap-1.5 mb-2">
-            <Clock className="w-4 h-4 text-[#FC8019]" />
-            <h2 className="font-display font-extrabold text-[13px] text-[#161616]">
+            <Clock className="w-4 h-4 text-[#0eaf79]" />
+            <h2 className="font-display font-extrabold text-[13px] text-[#02060c]">
               Fit My Break — Time before next class?
             </h2>
           </div>
@@ -85,8 +151,8 @@ export const BeyondGateScreen: React.FC<BeyondGateScreenProps> = ({
                 }}
                 className={`py-2 rounded-xl text-[12px] font-mono font-bold tabular-nums border ${
                   breakMinutes === m
-                    ? 'bg-[#FC8019] border-[#FC8019] text-white'
-                    : 'bg-[#F8F8FA] border-[#E9E9EB] text-[#161616]'
+                    ? 'bg-[#0eaf79] border-[#0eaf79] text-white'
+                    : 'bg-[#f0f0f5] border-[#e2e2e7] text-[#02060c]'
                 }`}
               >
                 {m}m
@@ -215,6 +281,8 @@ export const BeyondGateScreen: React.FC<BeyondGateScreenProps> = ({
               );
             })}
           </div>
+        )}
+        </>
         )}
       </div>
 

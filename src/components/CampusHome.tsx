@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Bell,
@@ -42,6 +42,8 @@ interface CampusHomeProps {
   onMessFeedback: (day: AppState['demoDay'], slot: MealSlot, feedback: 'like' | 'dislike' | 'ate') => void;
   onOpenLaukiMoment: () => void;
   onMarkNotificationsRead: () => void;
+  onToggleMessOff?: () => void;
+  onSelectBreakMin?: (mins: 15 | 30 | 45 | 60) => void;
 }
 
 export const CampusHome: React.FC<CampusHomeProps> = ({
@@ -54,10 +56,22 @@ export const CampusHome: React.FC<CampusHomeProps> = ({
   onMessFeedback,
   onOpenLaukiMoment,
   onMarkNotificationsRead,
+  onToggleMessOff,
+  onSelectBreakMin,
 }) => {
   const [showWhySheet, setShowWhySheet] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
   const [ateReinforce, setAteReinforce] = useState(false);
+  const [lcSecLeft, setLcSecLeft] = useState(2 * 3600 + 18 * 60 + 44);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setLcSecLeft((s) => (s > 1 ? s - 1 : 3600)), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const lcHrs = Math.floor(lcSecLeft / 3600);
+  const lcMins = String(Math.floor((lcSecLeft % 3600) / 60)).padStart(2, '0');
+  const lcBoxesTotal = (state.lastCallBoxes || []).reduce((sum, b) => sum + b.boxesLeft, 0);
 
   const todayMenu = state.weeklyMenu[state.demoDay];
   const lunchMeal = todayMenu.lunch;
@@ -206,6 +220,101 @@ export const CampusHome: React.FC<CampusHomeProps> = ({
           </div>
         </div>
 
+        {/* Mess-Off Mode Strip ("Your Second Meal Plan") */}
+        {state.messOff ? (
+          <div className="rounded-2xl bg-[#FFF2E7] border border-[#FC8019]/40 px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="font-display font-extrabold text-[12.5px] text-[#C2410C]">
+                Aaj mess off hai — Second Meal Plan ON
+              </p>
+              <p className="text-[10.5px] text-[#9A3412]">
+                Campus AI leads with budget Promise Picks
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => onNavigate('campus-ai')}
+                className="px-2.5 py-1.5 rounded-lg bg-[#FC8019] text-white text-[10.5px] font-bold"
+              >
+                Ask AI
+              </button>
+              <button
+                type="button"
+                onClick={onToggleMessOff}
+                className="px-2 py-1.5 rounded-lg bg-white border border-[#FC8019]/30 text-[#C2410C] text-[10.5px] font-bold"
+              >
+                Off
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={onToggleMessOff}
+            className="w-full rounded-xl bg-white border border-[#E9E9EB] px-3.5 py-2 text-[11px] font-semibold text-[#686B78] flex items-center justify-between"
+          >
+            <span>Mess closed today? Enable &ldquo;Aaj mess off hai&rdquo; mode</span>
+            <span className="font-bold text-[#FC8019]">Turn on</span>
+          </button>
+        )}
+
+        {/* Break Bites Big Orange Card ("Class mein kitna time hai?") */}
+        <div className="rounded-[20px] bg-gradient-to-br from-[#FC8019] to-[#FF5200] p-4 text-white shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="text-[10.5px] font-bold text-white/90">Break Bites · Class-Ready Promise</p>
+              <h2 className="font-display font-extrabold text-[16px] leading-tight mt-0.5">
+                Class mein kitna time hai?
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('growth-story')}
+              className="px-2.5 py-1 rounded-lg bg-white/20 text-[10.5px] font-bold text-white whitespace-nowrap shrink-0"
+            >
+              Growth Story
+            </button>
+          </div>
+          <div className="grid grid-cols-4 gap-1.5 mt-3">
+            {([15, 30, 45, 60] as const).map((min) => (
+              <button
+                key={min}
+                type="button"
+                onClick={() => {
+                  onSelectBreakMin?.(min);
+                  onNavigate('brunch-break');
+                }}
+                className="py-2 rounded-xl bg-white/95 hover:bg-white text-[#161616] font-display font-extrabold text-[11.5px] tabular-nums active:scale-95"
+              >
+                {min} min
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Last-Call Bento Home Tile with Live Countdown */}
+        <button
+          type="button"
+          onClick={() => onNavigate('last-call')}
+          className="w-full rounded-[18px] bg-[#16181F] text-white p-3.5 text-left flex items-center justify-between gap-3 active:scale-[0.99]"
+        >
+          <div className="min-w-0">
+            <p className="text-[10.5px] font-bold text-[#6EE7B7]">
+              Good food saved · From ₹59
+            </p>
+            <p className="font-display font-extrabold text-[14px] leading-snug mt-0.5">
+              Last-Call Bento
+            </p>
+            <p className="text-[11px] text-white/75 tabular-nums truncate">
+              Drop at 9:00 PM ({lcHrs}h {lcMins}m) · {lcBoxesTotal} boxes nearby
+            </p>
+          </div>
+          <span className="px-3 py-1.5 rounded-xl bg-[#FC8019] text-white font-display font-extrabold text-[11px] shrink-0">
+            View
+          </span>
+        </button>
+
         {/* Contextual Brunch Break Strip */}
         {brunchOpen && (
           <button
@@ -342,10 +451,13 @@ export const CampusHome: React.FC<CampusHomeProps> = ({
         {/* Section 4: Quick Actions Grid */}
         <div className="grid grid-cols-3 gap-2.5">
           {[
-            { label: 'Brunch Break', sub: 'Flat ₹75 off', icon: Coffee, screen: 'brunch-break' as ScreenId, accent: '#3868D9' },
+            { label: 'Campus AI', sub: 'RAG Promise', icon: Sparkles, screen: 'campus-ai' as ScreenId, accent: '#FC8019' },
+            { label: 'Nudge Lab', sub: 'Push demo', icon: Bell, screen: 'nudge-lab' as ScreenId, accent: '#3868D9' },
+            { label: 'Growth Story', sub: '4-step plan', icon: TrendingUp, screen: 'growth-story' as ScreenId, accent: '#1BA672' },
             { label: 'Mess Escape', sub: '30% off meals', icon: Ticket, screen: 'mess-escape' as ScreenId, accent: '#FF5200' },
             { label: 'Community', sub: 'Trigger alerts', icon: MessageSquareHeart, screen: 'community' as ScreenId, accent: '#E11D48' },
-            { label: 'Campus Drops', sub: 'Free delivery', icon: Users, screen: 'campus-drops' as ScreenId, accent: '#1BA672' },
+            { label: 'Squad Drops', sub: 'Split & save', icon: Users, screen: 'campus-drops' as ScreenId, accent: '#1BA672' },
+            { label: 'Brunch Break', sub: 'Flat ₹75 off', icon: Coffee, screen: 'brunch-break' as ScreenId, accent: '#3868D9' },
             { label: 'Within 5 km', sub: 'Popular spots', icon: Utensils, screen: 'beyond-gate' as ScreenId, accent: '#FC8019' },
             { label: 'My Savings', sub: `${formatRupees(totalSavedPaise)} saved`, icon: PiggyBank, screen: 'savings' as ScreenId, accent: '#1BA672' },
           ].map((item) => {

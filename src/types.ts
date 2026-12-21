@@ -1,7 +1,9 @@
-export type AppMode = 'student' | 'demo' | 'ops';
+export type AppMode = 'landing' | 'student' | 'demo' | 'ops' | 'growth';
 
 export type ScreenId =
   | 'swiggy-home'
+  | 'instamart'
+  | 'scenes'
   | 'onboarding'
   | 'food-dna'
   | 'campus-home'
@@ -15,7 +17,11 @@ export type ScreenId =
   | 'tracking'
   | 'savings'
   | 'wrapped'
-  | 'profile';
+  | 'profile'
+  | 'campus-ai'
+  | 'nudge-lab'
+  | 'growth-story'
+  | 'last-call';
 
 export type PersonaId = 'hosteller' | 'day_scholar' | 'pg_resident';
 
@@ -365,4 +371,48 @@ export interface AppState {
   notifications: Array<{ id: string; title: string; body: string; time: string; read: boolean; sound?: 'notify_brunch' | 'notify_alert' | 'notify_drop' }>;
   unitEconomics: UnitEconomicsInputs;
   consolidation: ConsolidationInputs;
+  // Campus+ Growth Engine shared state
+  campusPoints: number;
+  freeDeliveryUntil: string | null;
+  streakDays: number;
+  dailyPushCount: number;
+  pushMuted: boolean;
+  messOff: boolean;
+  monthEndMode: boolean;
+  selectedBreakMin: 15 | 30 | 45 | 60;
+  // Last-Call Bento shared state
+  lastCallBoxes: LastCallBox[];
+  mealsSavedCount: number;
+  lastCallReservations: LastCallReservation[];
+  hasFirstLastCallBonus: boolean;
+}
+
+export interface LastCallBox {
+  id: string;
+  restaurantName: string;
+  itemName: string;
+  description: string;
+  regularPriceRupees: number;
+  lastCallPriceRupees: number;
+  boxesLeft: number;
+  pickupWindow: string;
+  eatBy: string;
+  isVeg: boolean;
+  hygieneRating: string;
+  distanceKm: number;
+  image: string;
+}
+
+export interface LastCallReservation {
+  id: string;
+  boxId: string;
+  restaurantName: string;
+  itemName: string;
+  paidRupees: number;
+  savedRupees: number;
+  mode: 'pickup' | 'squad_delivery';
+  pickupCode: string;
+  eatBy: string;
+  status: 'confirmed' | 'refunded';
+  createdAt: string;
 }

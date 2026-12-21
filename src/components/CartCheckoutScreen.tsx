@@ -50,6 +50,12 @@ export const CartCheckoutScreen: React.FC<CartCheckoutScreenProps> = ({
     selectedDrop,
   });
 
+  const skipFeeActive = Boolean(state.freeDeliveryUntil);
+  const netDeliveryBeforeSkip = Math.max(0, totals.deliveryChargePaise - totals.campusDropBenefitPaise);
+  const skipFeeCreditPaise = skipFeeActive ? netDeliveryBeforeSkip : 0;
+  const adjustedFinalPayablePaise = Math.max(0, totals.finalPayablePaise - skipFeeCreditPaise);
+  const adjustedSavingsPaise = totals.totalSavingsPaise + skipFeeCreditPaise;
+
   const firstAvailableTicket = state.escapeTickets.find((t) => t.status !== 'redeemed');
 
   const addOnItem = catalog.find((c) => c.id === 'hd_rajma_chawal' || c.id === 'pa_paneer_lababdar');
@@ -81,6 +87,28 @@ export const CartCheckoutScreen: React.FC<CartCheckoutScreenProps> = ({
         </div>
       ) : (
         <div className="p-4 space-y-3">
+          {/* Deal Stacker Banner */}
+          <div className="rounded-2xl bg-gradient-to-r from-[#FFF2E7] to-[#FFF9F2] border border-[#FC8019]/35 p-3.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-display font-extrabold text-[13px] text-[#161616] flex items-center gap-1.5">
+                <Tag className="w-4 h-4 text-[#FC8019]" />
+                Deal Stacker · Save up to ₹50+
+              </span>
+              {state.monthEndMode && (
+                <span className="text-[10px] font-bold text-[#3868D9]">Month-end Mode</span>
+              )}
+            </div>
+            <p className="text-[11px] text-[#4A5060] leading-snug">
+              Best valid mix: <strong className="text-[#161616]">1 meal pass</strong> (Mess Escape <em>or</em> BRUNCH75) + <strong className="text-[#161616]">Campus Drop / Skip-the-Fee</strong> delivery waiver.
+            </p>
+            <div className="flex items-center justify-between text-[10.5px] font-semibold text-[#686B78]">
+              <span>Escape &amp; Brunch don&apos;t stack · Delivery waivers do</span>
+              <span className="font-mono font-bold text-[#1BA672] tabular-nums">
+                Saving {formatRupees(adjustedSavingsPaise)}
+              </span>
+            </div>
+          </div>
+
           {/* Items Card */}
           <div className="bg-white rounded-2xl p-3.5 border border-[#E9E9EB] space-y-3">
             {state.cart.map((item) => (
@@ -303,6 +331,13 @@ export const CartCheckoutScreen: React.FC<CartCheckoutScreenProps> = ({
               </div>
             )}
 
+            {skipFeeCreditPaise > 0 && (
+              <div className="flex justify-between text-[#1BA672] font-semibold">
+                <span>Skip-the-Fee Day ({state.freeDeliveryUntil})</span>
+                <span className="font-mono tabular-nums">−{formatRupees(skipFeeCreditPaise, true)}</span>
+              </div>
+            )}
+
             <div className="flex justify-between">
               <span className="text-[#686B78]">Platform fee</span>
               <span className="font-mono tabular-nums text-[#161616]">{formatRupees(totals.platformFeePaise, true)}</span>
@@ -315,13 +350,13 @@ export const CartCheckoutScreen: React.FC<CartCheckoutScreenProps> = ({
 
             <div className="pt-2 border-t border-[#E9E9EB] flex justify-between font-display font-extrabold text-[15px] text-[#161616]">
               <span>To Pay</span>
-              <span className="font-mono tabular-nums">{formatRupees(totals.finalPayablePaise, true)}</span>
+              <span className="font-mono tabular-nums">{formatRupees(adjustedFinalPayablePaise, true)}</span>
             </div>
 
-            {totals.totalSavingsPaise > 0 && (
+            {adjustedSavingsPaise > 0 && (
               <div className="rounded-lg bg-[#F4FAF7] text-[#1BA672] px-2.5 py-1.5 text-[11px] font-bold flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                You saved {formatRupees(totals.totalSavingsPaise, true)} on this order!
+                You saved {formatRupees(adjustedSavingsPaise, true)} on this order!
               </div>
             )}
           </div>
@@ -354,7 +389,7 @@ export const CartCheckoutScreen: React.FC<CartCheckoutScreenProps> = ({
         <div className="absolute bottom-0 inset-x-0 bg-white border-t border-[#E9E9EB] px-4 py-3 flex items-center justify-between gap-3 z-30">
           <div>
             <p className="font-mono font-extrabold text-[16px] text-[#161616] tabular-nums leading-none">
-              {formatRupees(totals.finalPayablePaise, true)}
+              {formatRupees(adjustedFinalPayablePaise, true)}
             </p>
             <p className="text-[10px] text-[#1BA672] font-bold mt-0.5">{paymentMethod} · Demo</p>
           </div>

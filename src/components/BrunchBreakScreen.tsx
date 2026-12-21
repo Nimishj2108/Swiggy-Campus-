@@ -1,8 +1,9 @@
-import React from 'react';
-import { ArrowLeft, Clock, CheckCircle2, Sunrise } from 'lucide-react';
+import React, { useState } from 'react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, Clock, ShieldCheck, Sunrise } from 'lucide-react';
 import { AppState, MenuCatalogItem, ScreenId } from '../types';
 import { formatClock, formatRupees, getBrunchCountdownText, isBrunchWindowOpen } from '../lib/engine';
 import { audioEngine, VOICE_LINES } from '../lib/audio';
+import { getRagMeta } from '../data/growthData';
 import { SafeFoodImage, VegIcon } from './SharedUI';
 import { SwiggyBuddy } from './SwiggyBuddy';
 
@@ -14,6 +15,8 @@ interface BrunchBreakScreenProps {
   onSetClock: (hour: number, minute: number) => void;
   onSetBrunchUsed: (used: number) => void;
   onApplyBrunchAndAdd: (item: MenuCatalogItem) => void;
+  onSelectBreakMin?: (mins: 15 | 30 | 45 | 60) => void;
+  onSimulateLate?: (orderTitle: string) => void;
 }
 
 export const BrunchBreakScreen: React.FC<BrunchBreakScreenProps> = ({
@@ -24,11 +27,27 @@ export const BrunchBreakScreen: React.FC<BrunchBreakScreenProps> = ({
   onSetClock,
   onSetBrunchUsed,
   onApplyBrunchAndAdd,
+  onSelectBreakMin,
+  onSimulateLate,
 }) => {
+  const [maxBudgetRupees, setMaxBudgetRupees] = useState<60 | 100 | 150 | 200>(200);
+  const [pureVegOnly, setPureVegOnly] = useState(state.diet === 'veg');
+
   const isOpen = isBrunchWindowOpen(state.demoHour, state.demoMinute);
   const exhausted = state.brunchWeeklyUsed >= 2;
   const eligible = isOpen && !exhausted;
-  const brunchItems = catalog.filter((c) => c.isBrunchEligible);
+  const breakMin = state.selectedBreakMin || 30;
+
+  const baseItems = catalog.filter((c) => c.isBrunchEligible || c.category === 'escape' || c.pricePaise <= 16000);
+  const filteredItems = baseItems.filter((item) => {
+    const rag = getRagMeta(item.id);
+    const effPaise = eligible && item.isBrunchEligible ? Math.max(0, item.pricePaise - 7500) : item.pricePaise;
+    const fitsBudget = effPaise <= maxBudgetRupees * 100;
+    const fitsVeg = !pureVegOnly || item.isVeg;
+    const fitsTime = rag.prepAndEtaMin <= breakMin + 5;
+    return fitsBudget && fitsVeg && fitsTime;
+  });
+  const displayItems = filteredItems.length > 0 ? filteredItems : baseItems.slice(0, 4);
 
   return (
     <div className="min-h-full bg-[#F2F2F5] pb-24 animate-screen-in">
@@ -114,6 +133,59 @@ export const BrunchBreakScreen: React.FC<BrunchBreakScreenProps> = ({
           </div>
         </div>
 
+        {/* Break Bites Interactive Filters */}
+        <div className="bg-white rounded-2xl p-3.5 border border-[#E9E9EB] space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-display font-extrabold text-[13px] text-[#161616]">
+              Class mein kitna time hai?
+            </p>
+            <button
+              type="button"
+              onClick={() => setPureVegOnly((v) => !v)}
+              className={`px-2.5 py-1 rounded-lg border text-[10.5px] font-bold ${
+                pureVegOnly
+                  ? 'border-[#1BA672] bg-[#E8F7F0] text-[#15803D]'
+                  : 'border-[#E9E9EB] bg-[#F8F8FA] text-[#686B78]'
+              }`}
+            >
+              {pureVegOnly ? 'Pure Veg: ON' : 'All Diets'}
+            </button>
+          </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {([15, 30, 45, 60] as const).map((min) => (
+              <button
+                key={min}
+                type="button"
+                onClick={() => onSelectBreakMin?.(min)}
+                className={`py-2 rounded-xl border text-[11.5px] font-extrabold tabular-nums ${
+                  breakMin === min
+                    ? 'border-[#FC8019] bg-[#FC8019] text-white'
+                    : 'border-[#E9E9EB] bg-[#F8F9FC] text-[#161616]'
+                }`}
+              >
+                {min} min
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10.5px] font-bold text-[#686B78] shrink-0 mr-1">Budget:</span>
+            {([60, 100, 150, 200] as const).map((amt) => (
+              <button
+                key={amt}
+                type="button"
+                onClick={() => setMaxBudgetRupees(amt)}
+                className={`flex-1 py-1.5 rounded-lg border text-[10.5px] font-bold tabular-nums ${
+                  maxBudgetRupees === amt
+                    ? 'border-[#161616] bg-[#161616] text-white'
+                    : 'border-[#E9E9EB] bg-white text-[#686B78]'
+                }`}
+              >
+                ₹{amt}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* Eligibility Banner */}
         <div
           className={`rounded-2xl p-3 border flex items-start gap-2.5 text-[12px] ${
@@ -132,43 +204,60 @@ export const BrunchBreakScreen: React.FC<BrunchBreakScreenProps> = ({
                 : `Eligible! ${2 - state.brunchWeeklyUsed} of 2 weekly redemptions remaining.`}
             </p>
             <p className="text-[11px] opacity-85 mt-0.5">
-              Cannot be stacked with Mess Escape. Taxes & delivery shown separately at checkout.
+              Promise Pick requires ≥90% 30-day on-time confidence. Demo data only.
             </p>
           </div>
         </div>
 
-        {/* Brunch Meals */}
+        {/* Brunch & Break Bites Meals with Promise Pick Badges */}
         <div className="space-y-3">
-          {brunchItems.map((item) => {
-            const effPrice = eligible ? Math.max(0, item.pricePaise - 7500) : item.pricePaise;
+          {filteredItems.length === 0 && (
+            <p className="text-[11px] text-[#686B78] px-1">
+              No exact match for {breakMin} min / ₹{maxBudgetRupees}. Showing closest quick options:
+            </p>
+          )}
+          {displayItems.map((item) => {
+            const rag = getRagMeta(item.id);
+            const isPromise = rag.confidencePct >= 90;
+            const effPrice = eligible && item.isBrunchEligible ? Math.max(0, item.pricePaise - 7500) : item.pricePaise;
             return (
               <div key={item.id} className="bg-white rounded-2xl overflow-hidden border border-[#E9E9EB]">
                 <div className="flex gap-3 p-3">
-                  <div className="w-[96px] h-[96px] rounded-xl overflow-hidden shrink-0 bg-[#F2F2F5]">
+                  <div className="w-[92px] h-[92px] rounded-xl overflow-hidden shrink-0 bg-[#F2F2F5]">
                     <SafeFoodImage src={item.image} alt={item.name} />
                   </div>
                   <div className="flex-1 min-w-0 flex flex-col">
                     <div className="flex items-center gap-1.5">
                       <VegIcon isVeg={item.isVeg} />
-                      <h3 className="font-display font-bold text-[14px] text-[#161616] truncate">{item.name}</h3>
+                      <h3 className="font-display font-bold text-[13.5px] text-[#161616] truncate">{item.name}</h3>
                     </div>
-                    <p className="text-[11px] text-[#686B78] truncate">{item.restaurantName} · {item.prepTimeMin}m prep</p>
-                    <p className="text-[11px] text-[#686B78] mt-1 line-clamp-2">{item.description}</p>
-                    <div className="mt-auto pt-2 flex items-center justify-between">
-                      <div>
-                        <div className="flex items-baseline gap-1.5 tabular-nums">
-                          <span className="font-mono font-extrabold text-[15px] text-[#161616]">
-                            {formatRupees(effPrice)}
-                          </span>
-                          {eligible && (
-                            <span className="text-[11px] text-[#93959F] line-through">
-                              {formatRupees(item.pricePaise)}
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-[10px] text-[#686B78]">
-                          Est. {item.calories} kcal · {item.proteinGrams}g protein
+                    <p className="text-[10.5px] text-[#686B78] truncate">
+                      {item.restaurantName} · ~{rag.prepAndEtaMin}m ETA · {rag.confidencePct}% on-time
+                    </p>
+                    <div
+                      className={`mt-1 inline-flex items-center gap-1 text-[10.5px] font-extrabold ${
+                        isPromise ? 'text-[#15803D]' : 'text-[#B45309]'
+                      }`}
+                    >
+                      {isPromise ? (
+                        <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span className="truncate">
+                        {isPromise ? 'Promise Pick · If late, we pay you' : 'Likely, not guaranteed'}
+                      </span>
+                    </div>
+                    <div className="mt-auto pt-2 flex items-center justify-between gap-2">
+                      <div className="flex items-baseline gap-1.5 tabular-nums">
+                        <span className="font-mono font-extrabold text-[15px] text-[#161616]">
+                          {formatRupees(effPrice)}
                         </span>
+                        {eligible && item.isBrunchEligible && (
+                          <span className="text-[11px] text-[#93959F] line-through">
+                            {formatRupees(item.pricePaise)}
+                          </span>
+                        )}
                       </div>
                       <button
                         type="button"
@@ -177,13 +266,22 @@ export const BrunchBreakScreen: React.FC<BrunchBreakScreenProps> = ({
                           onApplyBrunchAndAdd(item);
                           onNavigate('cart');
                         }}
-                        className="px-3.5 py-2 rounded-xl bg-[#FC8019] text-white font-display font-extrabold text-[11px] active:scale-95"
+                        className="px-3 py-1.5 rounded-xl bg-[#FC8019] text-white font-display font-extrabold text-[11px] active:scale-95 shrink-0"
                       >
-                        {eligible ? 'APPLY & ADD' : 'ADD'}
+                        {eligible && item.isBrunchEligible ? 'APPLY & ADD' : 'ADD'}
                       </button>
                     </div>
                   </div>
                 </div>
+                {isPromise && onSimulateLate && (
+                  <button
+                    type="button"
+                    onClick={() => onSimulateLate(`${item.restaurantName} · ${item.name}`)}
+                    className="w-full px-3 py-2 border-t border-[#F2F2F5] bg-[#FAFBFC] text-[10.5px] font-bold text-[#FF5200] text-left hover:bg-[#FFF6EE] transition-colors"
+                  >
+                    Simulate late delivery on this Promise Pick →
+                  </button>
+                )}
               </div>
             );
           })}

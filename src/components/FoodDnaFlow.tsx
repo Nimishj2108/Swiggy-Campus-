@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowLeft, Heart, X, Clock, Check } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, Heart, X, Clock, Check, Music2 } from 'lucide-react';
 import { FOOD_DNA_CARDS } from '../data/campusData';
 import { BuddyMood, DietType } from '../types';
 import { deriveFoodDnaLabels, formatRupees } from '../lib/engine';
@@ -41,6 +41,8 @@ export const FoodDnaFlow: React.FC<FoodDnaFlowProps> = ({
   const [reactionText, setReactionText] = useState('Swipe right to love, left to skip, tap for occasionally.');
   const [dragX, setDragX] = useState(0);
   const [startX, setStartX] = useState<number | null>(null);
+  const [exitDir, setExitDir] = useState<'left' | 'right' | 'up' | null>(null);
+  const [lastTuneLabel, setLastTuneLabel] = useState<string>('');
 
   const [diet, setDiet] = useState<DietType>(initialDiet);
   const [allergies, setAllergies] = useState<string[]>(initialAllergies);
@@ -51,12 +53,14 @@ export const FoodDnaFlow: React.FC<FoodDnaFlowProps> = ({
   const card = FOOD_DNA_CARDS[idx];
 
   const handleChoice = (choice: 'like' | 'skip' | 'occasional') => {
-    if (!card) return;
+    if (!card || exitDir) return;
     audioEngine.unlock();
     const dishLower = card.name.toLowerCase();
 
     if (choice === 'like') {
-      audioEngine.play('food_pop');
+      audioEngine.play('dna_swipe_right');
+      setLastTuneLabel('♪ Love Chime');
+      setExitDir('right');
       setLiked((p) => [...p, card.name]);
       if (dishLower.includes('paneer')) {
         setBuddyMood('excited');
@@ -66,7 +70,9 @@ export const FoodDnaFlow: React.FC<FoodDnaFlowProps> = ({
         setReactionText(`Added ${card.name} to your favourites!`);
       }
     } else if (choice === 'skip') {
-      audioEngine.play('tap');
+      audioEngine.play('dna_swipe_left');
+      setLastTuneLabel('♪ Skip Pluck');
+      setExitDir('left');
       setSkipped((p) => [...p, card.name]);
       if (dishLower.includes('lauki') || dishLower.includes('tinda') || dishLower.includes('karela')) {
         setBuddyMood('disappointed');
@@ -76,19 +82,36 @@ export const FoodDnaFlow: React.FC<FoodDnaFlowProps> = ({
         setReactionText(`Noted! Skipping ${card.name}.`);
       }
     } else {
-      audioEngine.play('calendar');
+      audioEngine.play('dna_swipe_up');
+      setLastTuneLabel('♪ Maybe Bell');
+      setExitDir('up');
       setOccasional((p) => [...p, card.name]);
       setBuddyMood('looking_tiffin');
       setReactionText(`${card.name} once in a while works.`);
     }
 
-    setDragX(0);
-    if (idx + 1 >= FOOD_DNA_CARDS.length) {
-      setStage('prefs');
-    } else {
-      setIdx((i) => i + 1);
-    }
+    window.setTimeout(() => {
+      setExitDir(null);
+      setDragX(0);
+      if (idx + 1 >= FOOD_DNA_CARDS.length) {
+        audioEngine.play('dna_complete');
+        setStage('prefs');
+      } else {
+        setIdx((i) => i + 1);
+      }
+    }, 240);
   };
+
+  useEffect(() => {
+    if (stage !== 'swipe') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') handleChoice('like');
+      else if (e.key === 'ArrowLeft') handleChoice('skip');
+      else if (e.key === 'ArrowUp') handleChoice('occasional');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   const toggleAllergy = (a: string) => {
     setAllergies((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]));
@@ -117,28 +140,49 @@ export const FoodDnaFlow: React.FC<FoodDnaFlowProps> = ({
           <h2 className="font-display text-[19px] font-extrabold text-[#161616] text-center">
             Let's get to know your taste.
           </h2>
-          <p className="text-[12px] text-[#686B78] tabular-nums mt-0.5">
-            {idx + 1} of {FOOD_DNA_CARDS.length}
-          </p>
+          {/* Progress & Audio Tune indicator */}
+          <div className="mt-2 w-full max-w-[320px] flex items-center justify-between gap-2 text-[11px]">
+            <span className="font-semibold text-[#686b78] tabular-nums">
+              {idx + 1} of {FOOD_DNA_CARDS.length} · ← Skip / Love →
+            </span>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E8FAF3] text-[#0eaf79] font-bold text-[10.5px]">
+              <Music2 className="w-3 h-3" />
+              {lastTuneLabel || 'Swipe audio ON'}
+            </span>
+          </div>
 
           {/* Buddy Reaction Bar */}
-          <div className="mt-3 w-full bg-white rounded-2xl px-3 py-2 border border-[#E9E9EB] flex items-center gap-2.5">
+          <div className="mt-2.5 w-full bg-white rounded-2xl px-3 py-2 border border-[#E9E9EB] flex items-center gap-2.5">
             <SwiggyBuddy mood={buddyMood} size={46} showShadow={false} />
             <p className="text-[12px] font-semibold text-[#161616] leading-snug">{reactionText}</p>
           </div>
 
           {/* Draggable / Swipable Card */}
           <div
-            className="mt-4 w-full max-w-[320px] rounded-[24px] overflow-hidden bg-white shadow-lg border border-[#E9E9EB] select-none touch-none"
+            className="mt-4 w-full max-w-[320px] rounded-[24px] overflow-hidden bg-white shadow-lg border border-[#E9E9EB] select-none touch-none cursor-grab active:cursor-grabbing"
             style={{
-              transform: `translateX(${dragX}px) rotate(${dragX * 0.04}deg)`,
-              transition: startX === null ? 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
+              transform:
+                exitDir === 'right'
+                  ? 'translateX(360px) rotate(16deg) scale(0.96)'
+                  : exitDir === 'left'
+                  ? 'translateX(-360px) rotate(-16deg) scale(0.96)'
+                  : exitDir === 'up'
+                  ? 'translateY(-120px) scale(0.92)'
+                  : `translateX(${dragX}px) rotate(${dragX * 0.045}deg)`,
+              opacity: exitDir ? 0 : 1,
+              transition:
+                startX === null || exitDir
+                  ? 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease-out'
+                  : 'none',
             }}
-            onPointerDown={(e) => setStartX(e.clientX)}
+            onPointerDown={(e) => {
+              if (!exitDir) setStartX(e.clientX);
+            }}
             onPointerMove={(e) => {
-              if (startX !== null) setDragX(e.clientX - startX);
+              if (startX !== null && !exitDir) setDragX(e.clientX - startX);
             }}
             onPointerUp={() => {
+              if (exitDir) return;
               if (dragX > 65) handleChoice('like');
               else if (dragX < -65) handleChoice('skip');
               else if (Math.abs(dragX) < 8) handleChoice('occasional');
@@ -146,20 +190,26 @@ export const FoodDnaFlow: React.FC<FoodDnaFlowProps> = ({
               setDragX(0);
             }}
             onPointerLeave={() => {
+              if (exitDir) return;
               setStartX(null);
               setDragX(0);
             }}
           >
             <div className="relative h-[250px] bg-[#F2F2F5]">
               <SafeFoodImage src={card.image} alt={card.name} />
-              {dragX > 30 && (
-                <div className="absolute top-4 left-4 bg-[#1BA672] text-white font-display font-extrabold text-[12px] px-3 py-1 rounded-lg">
-                  LOVE IT
+              {(dragX > 30 || exitDir === 'right') && (
+                <div className="absolute top-4 left-4 bg-[#0eaf79] text-white font-display font-extrabold text-[13px] px-3.5 py-1.5 rounded-xl shadow-md">
+                  LOVE IT ♥
                 </div>
               )}
-              {dragX < -30 && (
-                <div className="absolute top-4 right-4 bg-[#FF5200] text-white font-display font-extrabold text-[12px] px-3 py-1 rounded-lg">
-                  SKIP
+              {(dragX < -30 || exitDir === 'left') && (
+                <div className="absolute top-4 right-4 bg-[#ff5200] text-white font-display font-extrabold text-[13px] px-3.5 py-1.5 rounded-xl shadow-md">
+                  SKIP ✕
+                </div>
+              )}
+              {exitDir === 'up' && (
+                <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-[#3868D9] text-white font-display font-extrabold text-[13px] px-3.5 py-1.5 rounded-xl shadow-md">
+                  OCCASIONAL
                 </div>
               )}
             </div>
@@ -308,10 +358,10 @@ export const FoodDnaFlow: React.FC<FoodDnaFlowProps> = ({
           <button
             type="button"
             onClick={() => {
-              audioEngine.play('verify_success');
+              audioEngine.play('dna_complete');
               setStage('summary');
             }}
-            className="w-full h-12 rounded-xl bg-[#FC8019] text-white font-display font-extrabold text-[14px]"
+            className="w-full h-12 rounded-xl bg-[#ff5200] text-white font-display font-extrabold text-[14px]"
           >
             Generate My Food DNA
           </button>

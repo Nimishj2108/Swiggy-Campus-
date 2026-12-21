@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowLeft, CheckCircle2, MapPin, Plus, Share2, Users, Zap } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, CheckCircle2, Crown, MapPin, Plus, Share2, Timer, Trophy, Users, Zap } from 'lucide-react';
 import { AppState, CampusDrop, ScreenId } from '../types';
 import {
   calculateConsolidationMetrics,
@@ -8,6 +8,7 @@ import {
   getCampusDropTierLabel,
 } from '../lib/engine';
 import { audioEngine, VOICE_LINES } from '../lib/audio';
+import { HOSTEL_LEADERBOARD } from '../data/growthData';
 import { ConfettiBurst, ScoreRing } from './SharedUI';
 import { SwiggyBuddy } from './SwiggyBuddy';
 
@@ -30,6 +31,19 @@ export const CampusDropsScreen: React.FC<CampusDropsScreenProps> = ({
   const [compareMode, setCompareMode] = useState<'consolidated' | 'individual'>('consolidated');
   const [confetti, setConfetti] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
+  const [splitMembers, setSplitMembers] = useState(6);
+  const [squadSec, setSquadSec] = useState(348); // 5:48 cutoff
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setSquadSec((s) => (s > 1 ? s - 1 : 360));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const squadMins = Math.floor(squadSec / 60);
+  const squadSecs = String(squadSec % 60).padStart(2, '0');
+  const splitEach = Math.round(120 / splitMembers);
 
   const drop: CampusDrop = state.campusDrops.find((d) => d.id === selectedId) || state.campusDrops[0];
   const remaining = Math.max(0, drop.targetForFree - drop.participants);
@@ -320,6 +334,86 @@ export const CampusDropsScreen: React.FC<CampusDropsScreenProps> = ({
           >
             <Zap className="w-4 h-4" /> Checkout with this Campus Drop
           </button>
+        </div>
+
+        {/* Squad Orders: Join Prompt with Countdown + Bill Split */}
+        <div className="bg-white rounded-[22px] p-4 border border-[#E9E9EB] space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-[10.5px] font-bold text-[#FC8019] flex items-center gap-1">
+                <Timer className="w-3 h-3" /> Cut-off in{' '}
+                <span className="font-mono tabular-nums">{squadMins}:{squadSecs}</span>
+              </p>
+              <h3 className="font-display font-extrabold text-[15px] text-[#161616] mt-0.5">
+                Riya order kar rahi hai — join Squad?
+              </h3>
+              <p className="text-[11px] text-[#686B78]">
+                Ramanujan Block B · Group reward unlocks at 6 friends
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-[#B45309] bg-[#FEF3C7] px-2 py-1 rounded-lg shrink-0">
+              <Crown className="w-3 h-3" /> Captain
+            </span>
+          </div>
+
+          {/* Interactive Bill Split (₹120 ÷ N) */}
+          <div className="rounded-xl bg-[#F8F9FC] border border-[#E9E9EB] p-3 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[10.5px] font-bold text-[#686B78]">Split delivery + shared sides (₹120)</p>
+              <p className="font-mono font-extrabold text-[15px] text-[#161616] tabular-nums mt-0.5">
+                ₹120 ÷ {splitMembers} = ₹{splitEach} each
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {[4, 6, 8].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setSplitMembers(n)}
+                  className={`w-8 h-8 rounded-lg font-mono font-bold text-[11px] border ${
+                    splitMembers === n
+                      ? 'border-[#FC8019] bg-[#FC8019] text-white'
+                      : 'border-[#E9E9EB] bg-white text-[#161616]'
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Hostel Leaderboard */}
+          <div>
+            <p className="font-display font-bold text-[12.5px] text-[#161616] flex items-center gap-1.5 mb-2">
+              <Trophy className="w-3.5 h-3.5 text-[#FC8019]" />
+              Hostel Leaderboard (This week)
+            </p>
+            <div className="divide-y divide-[#F2F2F5]">
+              {HOSTEL_LEADERBOARD.map((row) => (
+                <div
+                  key={row.hostel}
+                  className={`py-2 flex items-center justify-between gap-2 text-[11.5px] ${
+                    row.isUserHostel ? 'font-bold text-[#161616]' : 'text-[#4A5060]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-mono text-[11px] font-bold text-[#FC8019] w-4 tabular-nums">
+                      #{row.rank}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate">{row.hostel}</p>
+                      <p className="text-[10px] text-[#686B78] font-normal truncate">
+                        Captain: {row.captain} · {row.ordersThisWeek} orders
+                      </p>
+                    </div>
+                  </div>
+                  <span className="font-mono text-[11px] font-bold text-[#1BA672] tabular-nums shrink-0">
+                    ₹{row.savedRupees.toLocaleString('en-IN')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </div>
