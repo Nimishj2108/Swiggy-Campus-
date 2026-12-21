@@ -125,6 +125,16 @@ export default function App() {
   const [speaking, setSpeaking] = useState(false);
   const [demoSceneIdx, setDemoSceneIdx] = useState<number>(-1);
   const demoTimerRef = useRef<number | null>(null);
+  const storyInviteTimerRef = useRef<number | null>(null);
+
+  const clearStoryInviteTimer = () => {
+    if (storyInviteTimerRef.current) {
+      window.clearTimeout(storyInviteTimerRef.current);
+      storyInviteTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => () => clearStoryInviteTimer(), []);
 
   // Sync Story Mode with #/story hash route
   useEffect(() => {
@@ -135,6 +145,7 @@ export default function App() {
 
   const openStoryMode = (autoStart = false) => {
     stopGuidedDemo();
+    clearStoryInviteTimer();
     audioEngine.stopSpeech();
     setShowSplash(false);
     setShowStoryInvite(false);
@@ -748,12 +759,17 @@ export default function App() {
             navigate(targetScreen);
             if (!hasSeenStoryInvite) {
               setHasSeenStoryInvite(true);
-              setShowStoryInvite(true);
+              clearStoryInviteTimer();
+              storyInviteTimerRef.current = window.setTimeout(() => {
+                setShowStoryInvite(true);
+                storyInviteTimerRef.current = null;
+              }, 2000);
             }
           }}
           onOpenGrowthStory={() => setMode('growth')}
           onOpenStoryMode={() => openStoryMode(false)}
           onOpenOpsCentre={() => setMode('ops')}
+          popupEnabled={!showSplash && !storyModeOpen}
         />
       ) : mode === 'ops' ? (
         <OperationsCentre

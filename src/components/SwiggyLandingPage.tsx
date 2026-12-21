@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   ChevronDown,
@@ -27,6 +27,7 @@ interface SwiggyLandingPageProps {
   onOpenGrowthStory: () => void;
   onOpenStoryMode: () => void;
   onOpenOpsCentre: () => void;
+  popupEnabled?: boolean;
 }
 
 const LOCATIONS = [
@@ -41,11 +42,20 @@ export const SwiggyLandingPage: React.FC<SwiggyLandingPageProps> = ({
   onOpenGrowthStory,
   onOpenStoryMode,
   onOpenOpsCentre,
+  popupEnabled = true,
 }) => {
   const [location, setLocation] = useState(LOCATIONS[0]);
   const [query, setQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [showProtoPopup, setShowProtoPopup] = useState(true);
+  const [showProtoPopup, setShowProtoPopup] = useState(false);
+
+  useEffect(() => {
+    if (!popupEnabled) return;
+    const timer = window.setTimeout(() => {
+      setShowProtoPopup(true);
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [popupEnabled]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
